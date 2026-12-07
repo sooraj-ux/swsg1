@@ -19,7 +19,16 @@ interface PitchCanvasProps {
   height?: number;
 }
 
-const HISTORY_WINDOW_MS = 5500;
+export const HISTORY_WINDOW_MS = 5500;
+
+/**
+ * Horizontal plot margins. Shared with WaveformStrip so both graphs use the
+ * same time axis and a moment in one lines up with the same moment in the other.
+ */
+export function getPlotGutters(cssWidth: number): { leftGutter: number; rightMargin: number } {
+  const isCompact = cssWidth < 480;
+  return { leftGutter: isCompact ? 56 : 82, rightMargin: isCompact ? 62 : 88 };
+}
 const TOP_PAD = 28;
 const BOTTOM_PAD = 34;
 
@@ -96,8 +105,7 @@ export function PitchCanvas({
 
       // Responsive gutters so mobile screens get maximum horizontal curve room
       const isCompact = cssW < 480;
-      const leftGutter = isCompact ? 56 : 82;
-      const rightMargin = isCompact ? 62 : 88;
+      const { leftGutter, rightMargin } = getPlotGutters(cssW);
 
       const plotTop = TOP_PAD;
       const plotBottom = cssH - BOTTOM_PAD;
