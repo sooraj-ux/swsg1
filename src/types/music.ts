@@ -1,0 +1,114 @@
+export type SwaraId = 'Sa' | 'Re' | 'Ga' | 'Ma' | 'Pa' | 'Dha' | 'Ni' | 'SaHigh';
+
+export interface SwaraDefinition {
+  id: SwaraId;
+  label: string;
+  devanagari: string;
+  fullName: string;
+  semitonesFromSa: number;
+  justRatio: number;
+  ratioLabel: string;
+  westernInterval: string;
+}
+
+export interface SwaraNote {
+  id: SwaraId;
+  label: string;
+  devanagari: string;
+  fullName: string;
+  semitonesFromSa: number;
+  frequency: number;
+  westernName: string;
+  ratioLabel: string;
+  westernInterval: string;
+}
+
+export interface ShrutiOption {
+  id: string;
+  label: string;
+  westernNote: string;
+  frequency: number;
+  midiNote: number;
+  vocalRangeHint: string;
+}
+
+export type TuningSystem = 'equal' | 'just';
+
+export interface PracticeExercise {
+  id: string;
+  number: string;
+  title: string;
+  subtitle: string;
+  difficulty: 'Beginner' | 'Intermediate' | 'Steady Hold';
+  steps: SwaraId[];
+}
+
+export type TolerancePresetId = 'relaxed' | 'standard' | 'strict';
+
+export interface TolerancePreset {
+  id: TolerancePresetId;
+  label: string;
+  cents: number;
+  description: string;
+}
+
+export type PracticePhase =
+  | 'idle'
+  | 'listening'
+  | 'singing'
+  | 'note_complete'
+  | 'exercise_complete';
+
+export type PitchAlignment = 'silent' | 'in_tune' | 'sharp' | 'flat';
+
+export interface PitchReading {
+  frequency: number | null;
+  clarity: number;
+  rms: number;
+  timestamp: number;
+  semitonesFromSa: number | null;
+  nearestSwara: SwaraNote | null;
+  centsFromNearest: number | null;
+  westernNoteName: string | null;
+}
+
+export interface PitchHistoryPoint {
+  timestamp: number;
+  semitonesFromSa: number | null;
+  inTune: boolean;
+  frequency: number | null;
+}
+
+export interface CompletedNoteStat {
+  stepIndex: number;
+  swaraId: SwaraId;
+  swaraLabel: string;
+  avgAbsCents: number;
+  stabilityScore: number; // 0-100 steadiness while holding
+  accuracyScore: number; // 0-100 closeness to exact center
+  overallScore: number; // 0-100 combined score
+  completedAt: number;
+}
+
+export interface PracticeSessionRecord {
+  id: string;
+  timestamp: number;
+  exerciseId: string;
+  exerciseTitle: string;
+  shrutiLabel: string;
+  toleranceCents: number;
+  overallScore: number;
+  accuracyScore: number;
+  stabilityScore: number;
+  avgAbsCents: number;
+  notesCompleted: number;
+  totalNotes: number;
+  swaraScores: Array<{
+    swaraId: SwaraId;
+    swaraLabel: string;
+    score: number;
+    avgAbsCents: number;
+  }>;
+}
+
+export type AppView = 'practice' | 'lab' | 'progress' | 'guide' | 'engine';

@@ -1,0 +1,524 @@
+import { RefObject, useEffect, useRef } from 'react';
+import {
+  PitchAlignment,
+  PitchHistoryPoint,
+  PracticePhase,
+  SwaraNote,
+} from '../types/music';
+
+interface PitchCanvasProps {
+  scale: SwaraNote[];
+  targetSwara: SwaraNote | null;
+  toleranceCents: number;
+  phase: PracticePhase;
+  viewMode: 'focused' | 'octave';
+  historyRef: RefObject<PitchHistoryPoint[]>;
+  liveSemitoneRef: RefObject<number | null>;
+  liveAlignmentRef: RefObject<PitchAlignment>;
+  holdProgressRef: RefObject<number>;
+  height?: number;
+}
+
+const HISTORY_WINDOW_MS = 5500;
+const TOP_PAD = 28;
+const BOTTOM_PAD = 34;
+
+// Subtle extra octave markers when a singer's voice dips below Sa or rises above Taar Sa
+const EXTRA_OCTAVE_MARKERS: Array<{ semitones: number; label: string }> = [
+  { semitones: -1, label: 'Nị' },
+  { semitones: -3, label: 'Dhạ' },
+  { semitones: -5, label: 'Pạ' },
+  { semitones: -7, label: 'Mạ' },
+  { semitones: -8, label: 'Gạ' },
+  { semitones: -10, label: 'Rẹ' },
+  { semitones: -12, label: 'Sạ' },
+  { semitones: 14, label: 'Ṙe' },
+  { semitones: 16, label: 'Ġa' },
+];
+
+export function PitchCanvas({
+  scale,
+  targetSwara,
+  toleranceCents,
+  phase,
+  viewMode,
+  historyRef,
+  liveSemitoneRef,
+  liveAlignmentRef,
+  holdProgressRef,
+  height = 420,
+}: PitchCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const minSemiRef = useRef<number>(-1.5);
+  const maxSemiRef = useRef<number>(13.5);
+
+  const propsRef = useRef({
+    scale,
+    targetSwara,
+    toleranceCents,
+    phase,
+    viewMode,
+  });
+  propsRef.current = { scale, targetSwara, toleranceCents, phase, viewMode };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+
+    const draw = (nowMs: number) => {
+      const {
+        scale: curScale,
+        targetSwara: curTarget,
+        toleranceCents: curTolCents,
+        phase: curPhase,
+        viewMode: curViewMode,
+      } = propsRef.current;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(280, rect.width);
+      const cssH = Math.max(260, rect.height);
+
+      if (
+        canvas.width !== Math.round(cssW * dpr) ||
+        canvas.height !== Math.round(cssH * dpr)
+      ) {
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Responsive gutters so mobile screens get maximum horizontal curve room
+      const isCompact = cssW < 480;
+      const leftGutter = isCompact ? 56 : 82;
+      const rightMargin = isCompact ? 62 : 88;
+
+      const plotTop = TOP_PAD;
+      const plotBottom = cssH - BOTTOM_PAD;
+      const plotHeight = plotBottom - plotTop;
+      const plotLeft = leftGutter;
+      const plotRight = cssW - rightMargin;
+      const presentX = plotRight;
+      const plotWidth = Math.max(80, presentX - plotLeft);
+
+      const nowPerf = performance.now();
+      const history = historyRef.current ?? [];
+      const liveSemi = liveSemitoneRef.current;
+
+      // Compute desired Y-axis span & auto-expand if singer's pitch is below Sa or above Ṡa
+      let baseMin =
+        curViewMode === 'focused' && curTarget
+          ? curTarget.semitonesFromSa - 3.3
+          : -1.6;
+      let baseMax =
+        curViewMode === 'focused' && curTarget
+          ? curTarget.semitonesFromSa + 3.3
+          : 13.6;
+
+      // Inspect live voice + last 2.2s of curve so the curve NEVER disappears off-screen
+      let observedMin = Infinity;
+      let observedMax = -Infinity;
+      if (liveSemi !== null) {
+        observedMin = Math.min(observedMin, liveSemi);
+        observedMax = Math.max(observedMax, liveSemi);
+      }
+      for (let i = history.length - 1; i >= 0; i--) {
+        const pt = history[i];
+        if (nowPerf - pt.timestamp > 2400) break;
+        if (pt.semitonesFromSa !== null) {
+          observedMin = Math.min(observedMin, pt.semitonesFromSa);
+          observedMax = Math.max(observedMax, pt.semitonesFromSa);
+        }
+      }
+
+      let desiredMin = baseMin;
+      let desiredMax = baseMax;
+
+      if (observedMin < baseMin + 0.6) {
+        desiredMin = Math.max(-13, observedMin - 1.4);
+      }
+      if (observedMax > baseMax - 0.6) {
+        desiredMax = Math.min(18, observedMax + 1.4);
+      }
+
+      // Smoothly glide viewport bounds so expansion feels calm and steady
+      minSemiRef.current += (desiredMin - minSemiRef.current) * 0.11;
+      maxSemiRef.current += (desiredMax - maxSemiRef.current) * 0.11;
+
+      const minSemi = minSemiRef.current;
+      const maxSemi = Math.max(minSemi + 2, maxSemiRef.current);
+
+      const semitoneToY = (semi: number): number => {
+        const norm = (semi - minSemi) / (maxSemi - minSemi);
+        return plotBottom - norm * plotHeight;
+      };
+
+      // 1. Deep slate studio acoustic background
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // Left gutter backdrop
+      ctx.fillStyle = '#111C33';
+      ctx.fillRect(0, 0, plotLeft, cssH);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(plotLeft, 0);
+      ctx.lineTo(plotLeft, cssH);
+      ctx.stroke();
+
+      // Subtle vertical time grid (1 second intervals)
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let sec = 1; sec <= 5; sec++) {
+        const x = presentX - ((sec * 1000) / HISTORY_WINDOW_MS) * plotWidth;
+        if (x > plotLeft + 10) {
+          ctx.beginPath();
+          ctx.moveTo(x, plotTop);
+          ctx.lineTo(x, plotBottom);
+          ctx.stroke();
+        }
+      }
+
+      // 2. Subtle lower/upper octave guide lines when auto-expanded
+      for (const extra of EXTRA_OCTAVE_MARKERS) {
+        const y = semitoneToY(extra.semitones);
+        if (y < plotTop + 8 || y > plotBottom - 8) continue;
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, y);
+        ctx.lineTo(cssW, y);
+        ctx.stroke();
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.font = '500 11px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.fillText(extra.label, plotLeft - (isCompact ? 10 : 18), y);
+      }
+
+      // 3. Main octave Swara reference lines & left axis labels
+      for (const swara of curScale) {
+        const y = semitoneToY(swara.semitonesFromSa);
+        if (y < plotTop - 10 || y > plotBottom + 10) continue;
+
+        const isTarget = curTarget?.id === swara.id;
+
+        ctx.strokeStyle = isTarget
+          ? 'rgba(148, 163, 184, 0.28)'
+          : 'rgba(148, 163, 184, 0.13)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash(isTarget ? [4, 4] : []);
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, y);
+        ctx.lineTo(cssW, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.font = isTarget
+          ? '600 13px "Plus Jakarta Sans", sans-serif'
+          : '500 11px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = isTarget ? '#F8FAFC' : '#94A3B8';
+        ctx.fillText(swara.label, plotLeft - (isCompact ? 26 : 36), y);
+
+        ctx.font = '500 9.5px "IBM Plex Mono", monospace';
+        ctx.fillStyle = isTarget ? '#93C5FD' : '#64748B';
+        ctx.fillText(swara.westernName, plotLeft - (isCompact ? 5 : 10), y);
+      }
+
+      // 4. TWO HORIZONTAL TARGET BOUNDARY LINES
+      const alignment = liveAlignmentRef.current;
+      const isInTune = alignment === 'in_tune';
+
+      if (curTarget) {
+        const tolSemis = curTolCents / 100;
+        const upperY = semitoneToY(curTarget.semitonesFromSa + tolSemis);
+        const lowerY = semitoneToY(curTarget.semitonesFromSa - tolSemis);
+        const centerY = semitoneToY(curTarget.semitonesFromSa);
+        const bandHeight = Math.max(4, lowerY - upperY);
+
+        if (isInTune) {
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        } else if (curPhase === 'listening') {
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.18)';
+        } else {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.11)';
+        }
+        ctx.fillRect(plotLeft, upperY, cssW - plotLeft, bandHeight);
+
+        const lineColor = isInTune
+          ? '#34D399'
+          : curPhase === 'listening'
+            ? '#60A5FA'
+            : '#38BDF8';
+
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = isInTune ? 2.5 : 2;
+
+        // Top horizontal target line
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, upperY);
+        ctx.lineTo(cssW, upperY);
+        ctx.stroke();
+
+        // Bottom horizontal target line
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, lowerY);
+        ctx.lineTo(cssW, lowerY);
+        ctx.stroke();
+
+        // Exact 0-cent center dashed line
+        ctx.strokeStyle = isInTune
+          ? 'rgba(110, 231, 183, 0.75)'
+          : 'rgba(186, 230, 253, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, centerY);
+        ctx.lineTo(cssW, centerY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Animated standing wave while reference tone plays
+        if (curPhase === 'listening') {
+          ctx.save();
+          ctx.strokeStyle = '#93C5FD';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          const waveAmp = Math.min(bandHeight * 0.34, 13);
+          const phaseShift = nowMs * 0.008;
+          for (let x = plotLeft; x <= presentX; x += 4) {
+            const normX = (x - plotLeft) / plotWidth;
+            const envelope = Math.sin(normX * Math.PI);
+            const wy =
+              centerY + Math.sin(normX * 16 - phaseShift) * waveAmp * envelope;
+            if (x === plotLeft) ctx.moveTo(x, wy);
+            else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Tolerance labels on right margin
+        ctx.textAlign = 'left';
+        ctx.font = '500 10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = lineColor;
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`+${curTolCents}¢`, presentX + 6, upperY - 4);
+        ctx.textBaseline = 'top';
+        ctx.fillText(`-${curTolCents}¢`, presentX + 6, lowerY + 4);
+
+        ctx.textBaseline = 'middle';
+        ctx.font = isCompact
+          ? '600 10px "Plus Jakarta Sans", sans-serif'
+          : '600 11.5px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = isInTune ? '#6EE7B7' : '#E2E8F0';
+        ctx.fillText(
+          isInTune ? 'HOLD' : `${curTarget.label} ZONE`,
+          presentX + 6,
+          centerY
+        );
+      }
+
+      // 5. Present-time playhead line
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.24)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(presentX, plotTop);
+      ctx.lineTo(presentX, plotBottom);
+      ctx.stroke();
+
+      // 6. Real-Time Scrolling Vocal Pitch Curve (always visible & glitch-filtered)
+      let drewAnyCurve = false;
+      if (history.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(plotLeft, plotTop, presentX - plotLeft + 2, plotHeight);
+        ctx.clip();
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (let i = 1; i < history.length; i++) {
+          const prev = history[i - 1];
+          const curr = history[i];
+
+          if (
+            prev.semitonesFromSa === null ||
+            curr.semitonesFromSa === null ||
+            curr.timestamp - prev.timestamp > 260
+          ) {
+            continue;
+          }
+
+          // Skip unrealistic single-frame octave spikes so vertical streaks never appear
+          if (Math.abs(curr.semitonesFromSa - prev.semitonesFromSa) > 6.5) {
+            continue;
+          }
+
+          const agePrev = nowPerf - prev.timestamp;
+          const ageCurr = nowPerf - curr.timestamp;
+          if (agePrev > HISTORY_WINDOW_MS && ageCurr > HISTORY_WINDOW_MS) {
+            continue;
+          }
+
+          const x1 = presentX - (agePrev / HISTORY_WINDOW_MS) * plotWidth;
+          const x2 = presentX - (ageCurr / HISTORY_WINDOW_MS) * plotWidth;
+          const y1 = Math.max(
+            plotTop + 4,
+            Math.min(plotBottom - 4, semitoneToY(prev.semitonesFromSa))
+          );
+          const y2 = Math.max(
+            plotTop + 4,
+            Math.min(plotBottom - 4, semitoneToY(curr.semitonesFromSa))
+          );
+
+          const fade = Math.max(0.24, 1 - ageCurr / HISTORY_WINDOW_MS);
+
+          let rgb = '96, 165, 250'; // neutral sky
+          if (curr.inTune) {
+            rgb = '52, 211, 153'; // emerald
+          } else if (curTarget && curr.semitonesFromSa > curTarget.semitonesFromSa) {
+            rgb = '251, 191, 36'; // amber (sharp / too high)
+          } else if (curTarget && curr.semitonesFromSa < curTarget.semitonesFromSa) {
+            rgb = '248, 113, 113'; // coral (flat / too low)
+          }
+
+          // Soft glow pass for high visibility on mobile screens
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = `rgba(${rgb}, ${fade * 0.22})`;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          // Crisp primary pitch ribbon
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = `rgba(${rgb}, ${fade})`;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          drewAnyCurve = true;
+        }
+        ctx.restore();
+      }
+
+      // 7. Live Pitch Cursor & Clear Directional Cue
+      if (liveSemi !== null) {
+        const rawY = semitoneToY(liveSemi);
+        const cursorY = Math.max(plotTop + 10, Math.min(plotBottom - 10, rawY));
+
+        const cursorColor =
+          alignment === 'in_tune'
+            ? '#34D399'
+            : alignment === 'sharp'
+              ? '#FBBF24'
+              : alignment === 'flat'
+                ? '#F87171'
+                : '#60A5FA';
+
+        // Outer soft halo
+        ctx.beginPath();
+        ctx.arc(
+          presentX,
+          cursorY,
+          alignment === 'in_tune' ? 14 : 11,
+          0,
+          Math.PI * 2
+        );
+        ctx.fillStyle =
+          alignment === 'in_tune'
+            ? 'rgba(52, 211, 153, 0.30)'
+            : alignment === 'sharp'
+              ? 'rgba(251, 191, 36, 0.26)'
+              : alignment === 'flat'
+                ? 'rgba(248, 113, 113, 0.26)'
+                : 'rgba(96, 165, 250, 0.26)';
+        ctx.fill();
+
+        // Crisp core cursor dot
+        ctx.beginPath();
+        ctx.arc(presentX, cursorY, 6, 0, Math.PI * 2);
+        ctx.fillStyle = cursorColor;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+
+        // Clear contextual cue next to cursor when outside the two horizontal lines
+        if (curTarget && alignment !== 'in_tune' && alignment !== 'silent') {
+          ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+          ctx.fillStyle = cursorColor;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          const cueText =
+            alignment === 'flat'
+              ? '▲ Pitch up toward zone'
+              : '▼ Pitch down toward zone';
+          ctx.fillText(cueText, presentX - 15, cursorY);
+        }
+      } else if (!drewAnyCurve && curPhase !== 'listening') {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+        ctx.fillText(
+          'Sing or hum steadily to draw your live pitch curve',
+          plotLeft + plotWidth / 2,
+          plotBottom - 26
+        );
+      }
+
+      // 8. Bottom integrated hold-progress track
+      const holdProgress = Math.max(0, Math.min(1, holdProgressRef.current));
+      const barY = cssH - 8;
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+      ctx.fillRect(0, barY, cssW, 8);
+      if (holdProgress > 0.005) {
+        ctx.fillStyle = holdProgress >= 1 ? '#10B981' : '#34D399';
+        ctx.fillRect(0, barY, cssW * holdProgress, 8);
+      }
+
+      // Top captions
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = '500 10px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#64748B';
+      ctx.fillText('SWARA', 10, 10);
+
+      ctx.textAlign = 'right';
+      ctx.fillText('LIVE PITCH', presentX - 6, 10);
+
+      ctx.restore();
+      rafId = window.requestAnimationFrame(draw);
+    };
+
+    rafId = window.requestAnimationFrame(draw);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [historyRef, liveSemitoneRef, liveAlignmentRef, holdProgressRef]);
+
+  return (
+    <div
+      className="relative w-full overflow-hidden rounded-lg bg-slate-900 border border-slate-800"
+      style={{ height }}
+    >
+      <canvas
+        ref={canvasRef}
+        className="block w-full h-full"
+        aria-label="Real-time vocal pitch graph showing your pitch curve and the two horizontal target boundary lines"
+      />
+    </div>
+  );
+}
