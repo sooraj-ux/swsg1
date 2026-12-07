@@ -378,6 +378,8 @@ export default function App() {
     let rafId = 0;
     let lastFrameTime = performance.now();
     let lastUiUpdate = 0;
+    // Whether the last React update was "voiced", so silence re-renders only once.
+    let lastUiVoiced = false;
 
     const tick = (now: number) => {
       const dtSec = Math.min(0.1, Math.max(0.001, (now - lastFrameTime) / 1000));
@@ -454,6 +456,7 @@ export default function App() {
           semitonesFromSa,
           inTune: isInTune,
           frequency: sample.frequency,
+          rms: sample.rms,
         });
 
         const cutoff = now - 6000;
@@ -487,23 +490,36 @@ export default function App() {
         holdProgressRef.current = 0;
       }
 
-      if (now - lastUiUpdate >= 55) {
+      // Text readouts only need ~10 updates a second. The graphs read refs
+      // directly, so React re-renders stay out of the per-frame audio loop.
+      if (now - lastUiUpdate >= 100) {
         lastUiUpdate = now;
-        setLiveReading({
-          frequency: suppressForReference ? null : sample.frequency,
-          clarity: sample.clarity,
-          rms: sample.rms,
-          timestamp: now,
-          semitonesFromSa: suppressForReference ? null : semitonesFromSa,
-          nearestSwara: suppressForReference ? null : nearestSwara,
-          centsFromNearest: suppressForReference ? null : centsFromNearest,
-          westernNoteName: suppressForReference ? null : westernNoteName,
-        });
+        const voiced = !suppressForReference && sample.frequency !== null;
+        // While silent, push one "silent" reading and then stop re-rendering.
+        if (voiced || lastUiVoiced) {
+          setLiveReading({
+            frequency: voiced ? sample.frequency : null,
+            clarity: sample.clarity,
+            rms: sample.rms,
+            timestamp: now,
+            semitonesFromSa: voiced ? semitonesFromSa : null,
+            nearestSwara: voiced ? nearestSwara : null,
+            centsFromNearest: voiced ? centsFromNearest : null,
+            westernNoteName: voiced ? westernNoteName : null,
+          });
+        }
+        lastUiVoiced = voiced;
+        // Primitive values: React skips the render when they are unchanged.
         setLiveAlignment(suppressForReference ? 'silent' : alignment);
-        setTargetCentsDiff(suppressForReference ? null : centsDiff);
+        setTargetCentsDiff(
+          suppressForReference || centsDiff === null ? null : Math.round(centsDiff)
+        );
         setOctaveHint(suppressForReference ? null : octHint);
-        setHoldSecondsElapsed(holdElapsedRef.current);
-        setTelemetry(tracker.getTelemetry());
+        setHoldSecondsElapsed(Math.round(holdElapsedRef.current * 10) / 10);
+        // Engine stats are only displayed on the Engine tab.
+        if (curView === 'engine') {
+          setTelemetry(tracker.getTelemetry());
+        }
       }
 
       rafId = window.requestAnimationFrame(tick);

@@ -13,6 +13,7 @@ import {
 } from '../types/music';
 import { PitchCanvas } from './PitchCanvas';
 import { SargamChartView } from './SargamChartView';
+import { WaveformStrip } from './WaveformStrip';
 
 interface FreePitchLabViewProps {
   scale: SwaraNote[];
@@ -231,6 +232,7 @@ export function FreePitchLabView({
           holdProgressRef={holdProgressRef}
           height={440}
         />
+        <WaveformStrip historyRef={historyRef} />
       </div>
 
       {/* Interactive Sargam Frequency & Ratio Chart */}

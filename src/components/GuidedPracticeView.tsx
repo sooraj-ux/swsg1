@@ -35,6 +35,7 @@ import {
 } from '../types/music';
 import { InfoTip } from './InfoTip';
 import { PitchCanvas } from './PitchCanvas';
+import { WaveformStrip } from './WaveformStrip';
 
 interface GuidedPracticeViewProps {
   scale: SwaraNote[];
@@ -417,6 +418,9 @@ export function GuidedPracticeView({
               <span className="hidden sm:inline">Restart</span>
             </button>
           </div>
+
+          {/* Separate volume panel (same time axis as the pitch graph above) */}
+          <WaveformStrip historyRef={historyRef} height={64} />
 
           {virtualMode && (
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">

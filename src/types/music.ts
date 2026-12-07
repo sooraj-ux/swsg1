@@ -77,6 +77,8 @@ export interface PitchHistoryPoint {
   semitonesFromSa: number | null;
   inTune: boolean;
   frequency: number | null;
+  /** Input loudness (RMS) for this frame; drives the separate waveform panel. */
+  rms: number;
 }
 
 export interface CompletedNoteStat {

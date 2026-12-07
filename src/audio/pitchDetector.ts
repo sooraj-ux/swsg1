@@ -332,7 +332,9 @@ export class WebAudioPitchTracker {
 
     if (raw.frequency === null) {
       this.silentFrameCount++;
-      if (this.silentFrameCount > 5) {
+      // A real pause (not a one-frame dropout): start fresh so the next note
+      // is not pulled toward the previous one by the smoothing.
+      if (this.silentFrameCount > 2) {
         this.smoothedFreq = null;
         this.recentFreqs = [];
       }
@@ -342,10 +344,12 @@ export class WebAudioPitchTracker {
         rms: raw.rms,
         clarity: raw.clarity,
         rawFrequency: null,
-        smoothedFrequency: this.smoothedFreq,
+        smoothedFrequency: null,
         sourceMode: this.sourceMode,
       };
-      return { frequency: this.smoothedFreq, clarity: raw.clarity, rms: raw.rms };
+      // No reliable pitch in this frame: report a gap instead of repeating the
+      // last smoothed value, so the graph never draws a line through silence.
+      return { frequency: null, clarity: raw.clarity, rms: raw.rms };
     }
 
     this.silentFrameCount = 0;
@@ -357,6 +361,22 @@ export class WebAudioPitchTracker {
     }
     const sorted = [...this.recentFreqs].sort((a, b) => a - b);
     const medianFreq = sorted[Math.floor(sorted.length / 2)];
+
+    // Warm-up after silence: the first frames of a new sound mix silence and
+    // attack, and often give wild estimates. Wait for 3 voiced frames (~50 ms)
+    // so the median has something to work with, instead of drawing a spike.
+    if (this.smoothedFreq === null && this.recentFreqs.length < 3) {
+      this.lastTelemetry = {
+        sampleRate: this.audioCtx.sampleRate,
+        fftSize: this.analyser.fftSize,
+        rms: raw.rms,
+        clarity: raw.clarity,
+        rawFrequency: raw.frequency,
+        smoothedFrequency: null,
+        sourceMode: this.sourceMode,
+      };
+      return { frequency: null, clarity: raw.clarity, rms: raw.rms };
+    }
 
     // Smooth frequency in log (musical pitch) space; snap fast on intentional note leaps
     if (this.smoothedFreq === null) {
