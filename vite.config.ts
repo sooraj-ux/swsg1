@@ -5,6 +5,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Served from https://sooraj-ux.github.io/swsg1/
+    base: '/swsg1/',
     plugins: [
       react(),
       tailwindcss(),
