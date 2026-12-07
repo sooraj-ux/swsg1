@@ -17,6 +17,18 @@ const NAV_ITEMS: Array<{ id: AppView; label: string }> = [
   { id: 'engine', label: 'Audio Engine' },
 ];
 
+/** Round brass seal with the Devanagari "सा" (Sa), the tonic every swara is sung against. */
+function BrandMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative grid place-items-center w-9 h-9 rounded-full bg-gradient-to-br from-saffron-300 via-saffron-400 to-saffron-600 shadow-[0_0_0_3px_rgba(242,184,75,0.18),0_6px_18px_-6px_rgba(242,184,75,0.6)]"
+    >
+      <span className="font-display text-[17px] leading-none text-slate-950 translate-y-[1px]">सा</span>
+    </span>
+  );
+}
+
 export function TopBar({
   activeView,
   onSelectView,
@@ -25,19 +37,20 @@ export function TopBar({
   micLoading,
 }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200">
+    <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md text-slate-50">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-element display brand wordmark */}
         <button
           type="button"
           onClick={() => onSelectView('practice')}
-          className="font-display text-xl font-semibold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded"
+          className="flex items-center gap-3 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
         >
-          SwaraLine
+          <BrandMark />
+          <span className="font-display text-[22px] font-semibold tracking-tight whitespace-nowrap">
+            Swara<span className="italic font-medium text-saffron-400">Line</span>
+          </span>
         </button>
 
-        {/* Zone 2: Clean single-line text navigation links */}
-        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7">
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
           {NAV_ITEMS.map((item) => {
             const isActive = activeView === item.id;
             return (
@@ -45,38 +58,35 @@ export function TopBar({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectView(item.id)}
-                className={`relative py-1 text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-4 rounded ${
+                className={`relative px-3.5 py-1.5 text-sm font-medium rounded-full transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 ${
                   isActive
-                    ? 'text-slate-900'
-                    : 'text-slate-500 hover:text-slate-900'
+                    ? 'bg-slate-50/10 text-saffron-300'
+                    : 'text-slate-300 hover:text-slate-50 hover:bg-slate-50/5'
                 }`}
               >
                 {item.label}
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 right-0 -bottom-[21px] h-[2px] bg-blue-700"
-                  />
-                )}
               </button>
             );
           })}
         </nav>
 
-        {/* Zone 3: Single primary action CTA */}
         <div className="flex items-center shrink-0">
           <button
             type="button"
             onClick={onToggleMic}
             disabled={micLoading}
-            className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+            className={`inline-flex items-center gap-2 pl-3.5 pr-4 py-2 text-sm font-semibold rounded-full transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:opacity-60 ${
               micActive
-                ? 'bg-slate-900 text-white hover:bg-slate-800'
-                : 'bg-blue-700 text-white hover:bg-blue-800'
-            } disabled:opacity-60`}
+                ? 'bg-blue-600 text-slate-50 hover:bg-blue-500 shadow-[0_0_0_4px_rgba(191,76,51,0.25)]'
+                : 'bg-saffron-400 text-slate-950 hover:bg-saffron-300'
+            }`}
           >
             {micActive ? (
               <>
+                <span className="relative flex w-2 h-2" aria-hidden="true">
+                  <span className="absolute inline-flex w-full h-full rounded-full bg-slate-50 opacity-75 animate-ping" />
+                  <span className="relative inline-flex w-2 h-2 rounded-full bg-slate-50" />
+                </span>
                 <MicOff className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Stop Mic</span>
               </>
@@ -90,10 +100,15 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Mobile navigation strip */}
+      {/* Brass rule: a thin gradient line under the header */}
+      <div
+        aria-hidden="true"
+        className="h-[2px] bg-gradient-to-r from-transparent via-saffron-400/80 to-transparent"
+      />
+
       <nav
         aria-label="Mobile navigation"
-        className="flex md:hidden items-center gap-1 overflow-x-auto px-4 pb-2.5 border-t border-slate-100 pt-2"
+        className="flex md:hidden items-center gap-1.5 overflow-x-auto px-4 py-2.5 bg-slate-900/95"
       >
         {NAV_ITEMS.map((item) => {
           const isActive = activeView === item.id;
@@ -102,10 +117,10 @@ export function TopBar({
               key={item.id}
               type="button"
               onClick={() => onSelectView(item.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors ${
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap shrink-0 transition-colors ${
                 isActive
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-saffron-400 text-slate-950'
+                  : 'text-slate-300 bg-slate-50/5 hover:text-slate-50'
               }`}
             >
               {item.label}

@@ -243,7 +243,7 @@ export function GuidedPracticeView({
               <div className="flex items-baseline gap-3">
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                   {targetSwara.label}
-                  <span className="ml-2 text-lg font-normal text-slate-400">
+                  <span className="ml-3 text-2xl sm:text-3xl font-normal text-blue-700">
                     {targetSwara.devanagari}
                   </span>
                 </h1>
@@ -494,7 +494,7 @@ export function GuidedPracticeView({
                     onClick={() => onSelectStep(idx)}
                     className={`relative flex flex-col items-center justify-center py-2.5 px-2 rounded-lg border text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                       isCurrent
-                        ? 'bg-blue-50 border-blue-600 text-blue-900'
+                        ? 'bg-saffron-300/30 border-saffron-500 text-slate-900 shadow-[0_0_0_3px_rgba(242,184,75,0.2)]'
                         : completedStat
                           ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900 hover:bg-emerald-50'
                           : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'

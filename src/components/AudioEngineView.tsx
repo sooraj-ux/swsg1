@@ -61,11 +61,11 @@ export function AudioEngineView({
 
           ctx.save();
           ctx.scale(dpr, dpr);
-          ctx.fillStyle = '#0F172A';
+          ctx.fillStyle = '#1A1220';
           ctx.fillRect(0, 0, w, h);
 
           // Centerline
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+          ctx.strokeStyle = 'rgba(214, 196, 170, 0.2)';
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(0, h / 2);
@@ -73,7 +73,7 @@ export function AudioEngineView({
           ctx.stroke();
 
           const samples = tracker.getTimeDomainSnapshot();
-          ctx.strokeStyle = '#38BDF8';
+          ctx.strokeStyle = '#E2A23A';
           ctx.lineWidth = 2;
           ctx.beginPath();
           const sliceLen = Math.min(1024, samples.length);
@@ -102,7 +102,7 @@ export function AudioEngineView({
 
           ctx.save();
           ctx.scale(dpr, dpr);
-          ctx.fillStyle = '#0F172A';
+          ctx.fillStyle = '#1A1220';
           ctx.fillRect(0, 0, w, h);
 
           const bins = tracker.getFrequencySpectrumSnapshot();
@@ -113,7 +113,7 @@ export function AudioEngineView({
           for (let i = 0; i < visibleBins; i++) {
             const mag = bins[i] / 255;
             const barH = mag * (h - 16);
-            ctx.fillStyle = mag > 0.45 ? '#34D399' : '#3B82F6';
+            ctx.fillStyle = mag > 0.45 ? '#34D399' : '#E2A23A';
             ctx.fillRect(i * barW, h - barH, Math.max(1, barW - 1), barH);
           }
           ctx.restore();

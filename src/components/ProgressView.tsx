@@ -202,7 +202,7 @@ export function ProgressView({
                           y1={y}
                           x2={620}
                           y2={y}
-                          stroke="#CBD5E1"
+                          stroke="#D4C5B0"
                           strokeDasharray={val === 100 ? undefined : '4 4'}
                           strokeWidth={1}
                         />
@@ -210,7 +210,7 @@ export function ProgressView({
                           x={34}
                           y={y + 4}
                           textAnchor="end"
-                          fill="#64748B"
+                          fill="#806E61"
                           fontSize={10}
                           fontFamily="IBM Plex Mono, monospace"
                         >
@@ -224,7 +224,7 @@ export function ProgressView({
                   {chartPoints.length > 1 && (
                     <polyline
                       fill="none"
-                      stroke="#1D4ED8"
+                      stroke="#8B2C22"
                       strokeWidth={2.5}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -255,15 +255,15 @@ export function ProgressView({
                           cx={x}
                           cy={y}
                           r={4.5}
-                          fill="#1D4ED8"
-                          stroke="#FFFFFF"
+                          fill="#8B2C22"
+                          stroke="#FFFCF6"
                           strokeWidth={2}
                         />
                         <text
                           x={x}
                           y={y - 10}
                           textAnchor="middle"
-                          fill="#0F172A"
+                          fill="#1A1220"
                           fontSize={10}
                           fontWeight={600}
                           fontFamily="IBM Plex Mono, monospace"
@@ -274,7 +274,7 @@ export function ProgressView({
                           x={x}
                           y={174}
                           textAnchor="middle"
-                          fill="#64748B"
+                          fill="#806E61"
                           fontSize={9.5}
                           fontFamily="IBM Plex Mono, monospace"
                         >

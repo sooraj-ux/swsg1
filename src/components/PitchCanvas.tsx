@@ -159,14 +159,14 @@ export function PitchCanvas({
         return plotBottom - norm * plotHeight;
       };
 
-      // 1. Deep slate studio acoustic background
-      ctx.fillStyle = '#0F172A';
+      // 1. Deep plum studio acoustic background
+      ctx.fillStyle = '#1A1220';
       ctx.fillRect(0, 0, cssW, cssH);
 
       // Left gutter backdrop
-      ctx.fillStyle = '#111C33';
+      ctx.fillStyle = '#221829';
       ctx.fillRect(0, 0, plotLeft, cssH);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.strokeStyle = 'rgba(214, 196, 170, 0.16)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(plotLeft, 0);
@@ -174,7 +174,7 @@ export function PitchCanvas({
       ctx.stroke();
 
       // Subtle vertical time grid (1 second intervals)
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.strokeStyle = 'rgba(214, 196, 170, 0.08)';
       ctx.lineWidth = 1;
       for (let sec = 1; sec <= 5; sec++) {
         const x = presentX - ((sec * 1000) / HISTORY_WINDOW_MS) * plotWidth;
@@ -191,7 +191,7 @@ export function PitchCanvas({
         const y = semitoneToY(extra.semitones);
         if (y < plotTop + 8 || y > plotBottom - 8) continue;
 
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+        ctx.strokeStyle = 'rgba(214, 196, 170, 0.07)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(plotLeft, y);
@@ -201,7 +201,7 @@ export function PitchCanvas({
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
         ctx.font = '500 11px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = '#475569';
+        ctx.fillStyle = '#806E61';
         ctx.fillText(extra.label, plotLeft - (isCompact ? 10 : 18), y);
       }
 
@@ -213,8 +213,8 @@ export function PitchCanvas({
         const isTarget = curTarget?.id === swara.id;
 
         ctx.strokeStyle = isTarget
-          ? 'rgba(148, 163, 184, 0.28)'
-          : 'rgba(148, 163, 184, 0.13)';
+          ? 'rgba(214, 196, 170, 0.28)'
+          : 'rgba(214, 196, 170, 0.13)';
         ctx.lineWidth = 1;
         ctx.setLineDash(isTarget ? [4, 4] : []);
         ctx.beginPath();
@@ -228,11 +228,11 @@ export function PitchCanvas({
         ctx.font = isTarget
           ? '600 13px "Plus Jakarta Sans", sans-serif'
           : '500 11px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = isTarget ? '#F8FAFC' : '#94A3B8';
+        ctx.fillStyle = isTarget ? '#FBF7F0' : '#AB9884';
         ctx.fillText(swara.label, plotLeft - (isCompact ? 26 : 36), y);
 
         ctx.font = '500 9.5px "IBM Plex Mono", monospace';
-        ctx.fillStyle = isTarget ? '#93C5FD' : '#64748B';
+        ctx.fillStyle = isTarget ? '#F2B84B' : '#806E61';
         ctx.fillText(swara.westernName, plotLeft - (isCompact ? 5 : 10), y);
       }
 
@@ -250,17 +250,17 @@ export function PitchCanvas({
         if (isInTune) {
           ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
         } else if (curPhase === 'listening') {
-          ctx.fillStyle = 'rgba(59, 130, 246, 0.18)';
+          ctx.fillStyle = 'rgba(242, 184, 75, 0.16)';
         } else {
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.11)';
+          ctx.fillStyle = 'rgba(242, 184, 75, 0.09)';
         }
         ctx.fillRect(plotLeft, upperY, cssW - plotLeft, bandHeight);
 
         const lineColor = isInTune
           ? '#34D399'
           : curPhase === 'listening'
-            ? '#60A5FA'
-            : '#38BDF8';
+            ? '#F2B84B'
+            : '#E2A23A';
 
         ctx.strokeStyle = lineColor;
         ctx.lineWidth = isInTune ? 2.5 : 2;
@@ -280,7 +280,7 @@ export function PitchCanvas({
         // Exact 0-cent center dashed line
         ctx.strokeStyle = isInTune
           ? 'rgba(110, 231, 183, 0.75)'
-          : 'rgba(186, 230, 253, 0.45)';
+          : 'rgba(248, 208, 138, 0.45)';
         ctx.lineWidth = 1;
         ctx.setLineDash([6, 6]);
         ctx.beginPath();
@@ -292,7 +292,7 @@ export function PitchCanvas({
         // Animated standing wave while reference tone plays
         if (curPhase === 'listening') {
           ctx.save();
-          ctx.strokeStyle = '#93C5FD';
+          ctx.strokeStyle = '#F2B84B';
           ctx.lineWidth = 2.4;
           ctx.beginPath();
           const waveAmp = Math.min(bandHeight * 0.34, 13);
@@ -322,7 +322,7 @@ export function PitchCanvas({
         ctx.font = isCompact
           ? '600 10px "Plus Jakarta Sans", sans-serif'
           : '600 11.5px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = isInTune ? '#6EE7B7' : '#E2E8F0';
+        ctx.fillStyle = isInTune ? '#6EE7B7' : '#F4EDE1';
         ctx.fillText(
           isInTune ? 'HOLD' : `${curTarget.label} ZONE`,
           presentX + 6,
@@ -331,7 +331,7 @@ export function PitchCanvas({
       }
 
       // 5. Present-time playhead line
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.24)';
+      ctx.strokeStyle = 'rgba(244, 237, 225, 0.24)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(presentX, plotTop);
@@ -385,7 +385,7 @@ export function PitchCanvas({
 
           const fade = Math.max(0.24, 1 - ageCurr / HISTORY_WINDOW_MS);
 
-          let rgb = '96, 165, 250'; // neutral sky
+          let rgb = '201, 184, 245'; // neutral lilac
           if (curr.inTune) {
             rgb = '52, 211, 153'; // emerald
           } else if (curTarget && curr.semitonesFromSa > curTarget.semitonesFromSa) {
@@ -427,7 +427,7 @@ export function PitchCanvas({
               ? '#FBBF24'
               : alignment === 'flat'
                 ? '#F87171'
-                : '#60A5FA';
+                : '#C9B8F5';
 
         // Outer soft halo
         ctx.beginPath();
@@ -445,7 +445,7 @@ export function PitchCanvas({
               ? 'rgba(251, 191, 36, 0.26)'
               : alignment === 'flat'
                 ? 'rgba(248, 113, 113, 0.26)'
-                : 'rgba(96, 165, 250, 0.26)';
+                : 'rgba(201, 184, 245, 0.26)';
         ctx.fill();
 
         // Crisp core cursor dot
@@ -454,7 +454,7 @@ export function PitchCanvas({
         ctx.fillStyle = cursorColor;
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = '#FFFFFF';
+        ctx.strokeStyle = '#FFFCF6';
         ctx.stroke();
 
         // Clear contextual cue next to cursor when outside the two horizontal lines
@@ -473,7 +473,7 @@ export function PitchCanvas({
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+        ctx.fillStyle = 'rgba(214, 196, 170, 0.72)';
         ctx.fillText(
           'Sing or hum steadily to draw your live pitch curve',
           plotLeft + plotWidth / 2,
@@ -484,7 +484,7 @@ export function PitchCanvas({
       // 8. Bottom integrated hold-progress track
       const holdProgress = Math.max(0, Math.min(1, holdProgressRef.current));
       const barY = cssH - 8;
-      ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+      ctx.fillStyle = 'rgba(49, 36, 54, 0.9)';
       ctx.fillRect(0, barY, cssW, 8);
       if (holdProgress > 0.005) {
         ctx.fillStyle = holdProgress >= 1 ? '#10B981' : '#34D399';
@@ -495,7 +495,7 @@ export function PitchCanvas({
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.font = '500 10px "IBM Plex Mono", monospace';
-      ctx.fillStyle = '#64748B';
+      ctx.fillStyle = '#806E61';
       ctx.fillText('SWARA', 10, 10);
 
       ctx.textAlign = 'right';
