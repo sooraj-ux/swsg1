@@ -1,11 +1,34 @@
-import { Play } from 'lucide-react';
-import { ShrutiOption } from '../types/music';
+import { useRef, useState } from 'react';
+import { Play, Volume2 } from 'lucide-react';
+import { ShrutiOption, SwaraNote } from '../types/music';
 
 interface VocalGuideViewProps {
   currentShruti: ShrutiOption;
   onQuickSetLowShruti: () => void;
   onStartWarmup: () => void;
+  scale: SwaraNote[];
+  onPlaySwaraTone: (swara: SwaraNote) => void;
+  onOpenWalkthrough: () => void;
 }
+
+const BASICS = [
+  {
+    q: 'What are swaras?',
+    a: 'Swaras are the seven notes of Indian music: Sa, Re, Ga, Ma, Pa, Dha, Ni. They are just like Do, Re, Mi, Fa, So, La, Ti in Western music. After Ni comes Sa again, one step higher.',
+  },
+  {
+    q: 'What is Sa?',
+    a: 'Sa is your home note. Every other note is measured from it. There is no single “correct” Sa: you choose one that suits your voice, and SwaraLine can find it for you.',
+  },
+  {
+    q: 'What does “in tune” mean?',
+    a: 'Every note has an exact pitch, how high or low it sounds. Being in tune means your voice hits that pitch. On screen, that is when your line sits between the two gold lines and turns green.',
+  },
+  {
+    q: 'Higher and lower?',
+    a: 'Higher means a thinner, brighter sound (like a bird). Lower means a deeper, heavier sound (like a big drum). If you are told “a little higher”, slide your voice up gently, the way your voice rises when you ask a question.',
+  },
+];
 
 const HIGH_PITCH_TECHNIQUES = [
   {
@@ -72,16 +95,97 @@ export function VocalGuideView({
   currentShruti,
   onQuickSetLowShruti,
   onStartWarmup,
+  scale,
+  onPlaySwaraTone,
+  onOpenWalkthrough,
 }: VocalGuideViewProps) {
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const timersRef = useRef<number[]>([]);
+
+  const playOne = (swara: SwaraNote) => {
+    onPlaySwaraTone(swara);
+    setPlayingId(swara.id);
+    timersRef.current.push(window.setTimeout(() => setPlayingId(null), 1200));
+  };
+
+  const playAll = () => {
+    timersRef.current.forEach((t) => window.clearTimeout(t));
+    timersRef.current = scale.map((swara, i) =>
+      window.setTimeout(() => {
+        onPlaySwaraTone(swara);
+        setPlayingId(swara.id);
+      }, i * 750)
+    );
+    timersRef.current.push(window.setTimeout(() => setPlayingId(null), scale.length * 750 + 600));
+  };
+
   return (
     <div className="space-y-6">
+      {/* Section 0: Music basics for complete beginners */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-display text-2xl font-semibold text-slate-900">
+              Music basics in two minutes
+            </h1>
+            <p className="text-sm text-slate-600 max-w-2xl">
+              Never learned music? Start here. Tap a note to hear it.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenWalkthrough}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 self-start sm:self-auto"
+          >
+            Replay the walkthrough
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+            {scale.map((swara) => (
+              <button
+                key={swara.id}
+                type="button"
+                onClick={() => playOne(swara)}
+                className={`flex flex-col items-center py-3 rounded-xl border transition-all ${
+                  playingId === swara.id
+                    ? 'bg-saffron-300/40 border-saffron-500 scale-105'
+                    : 'bg-white border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <span className="font-display text-2xl text-blue-700 leading-none">{swara.devanagari}</span>
+                <span className="text-sm font-semibold text-slate-900 mt-1">{swara.label}</span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={playAll}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-full bg-saffron-400 text-slate-950 hover:bg-saffron-300"
+          >
+            <Volume2 className="w-4 h-4" aria-hidden="true" />
+            Hear all notes, Sa to high Sa
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {BASICS.map((item) => (
+            <div key={item.q} className="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+              <h2 className="text-sm font-semibold text-slate-900">{item.q}</h2>
+              <p className="text-sm text-slate-600 leading-relaxed mt-1">{item.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Section 1: Mouth, Jaw & Breath Technique for Higher Notes */}
       <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-100">
           <div className="space-y-1">
-            <h1 className="font-display text-2xl font-semibold text-slate-900">
-              How to Sing Higher Notes Comfortably
-            </h1>
+            <h2 className="font-display text-2xl font-semibold text-slate-900">
+              How to sing higher notes comfortably
+            </h2>
             <p className="text-sm text-slate-600 max-w-2xl">
               Higher pitches come from vocal cord thinning, vertical mouth resonance, and steady breath — never throat squeezing. Use these five physical cues while watching your pitch curve.
             </p>
@@ -92,7 +196,7 @@ export function VocalGuideView({
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-blue-700 text-white hover:bg-blue-800 whitespace-nowrap shrink-0"
           >
             <Play className="w-4 h-4" aria-hidden="true" />
-            <span>Practice Sa – Re – Ga – Ma</span>
+            <span>Try lesson 1</span>
           </button>
         </div>
 

@@ -1,4 +1,4 @@
-import { Mic, MicOff } from 'lucide-react';
+import { HelpCircle, Mic, MicOff } from 'lucide-react';
 import { AppView } from '../types/music';
 
 interface TopBarProps {
@@ -7,14 +7,14 @@ interface TopBarProps {
   micActive: boolean;
   onToggleMic: () => void;
   micLoading: boolean;
+  onOpenHelp: () => void;
 }
 
 const NAV_ITEMS: Array<{ id: AppView; label: string }> = [
-  { id: 'practice', label: 'Practice' },
-  { id: 'lab', label: 'Pitch Lab' },
-  { id: 'progress', label: 'Progress' },
-  { id: 'guide', label: 'Vocal Guide' },
-  { id: 'engine', label: 'Audio Engine' },
+  { id: 'practice', label: 'Lessons' },
+  { id: 'lab', label: 'Free Sing' },
+  { id: 'progress', label: 'My Progress' },
+  { id: 'guide', label: 'Learn' },
 ];
 
 /** Round brass seal with the Devanagari "सा" (Sa), the tonic every swara is sung against. */
@@ -35,6 +35,7 @@ export function TopBar({
   micActive,
   onToggleMic,
   micLoading,
+  onOpenHelp,
 }: TopBarProps) {
   return (
     <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md text-slate-50">
@@ -70,7 +71,15 @@ export function TopBar({
           })}
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenHelp}
+            className="inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 text-sm font-medium rounded-full text-slate-300 hover:text-slate-50 hover:bg-slate-50/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400"
+          >
+            <HelpCircle className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">How it works</span>
+          </button>
           <button
             type="button"
             onClick={onToggleMic}
@@ -93,7 +102,7 @@ export function TopBar({
             ) : (
               <>
                 <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{micLoading ? 'Connecting...' : 'Enable Mic'}</span>
+                <span>{micLoading ? 'Connecting...' : 'Turn on Mic'}</span>
               </>
             )}
           </button>

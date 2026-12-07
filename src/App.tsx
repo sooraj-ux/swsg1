@@ -7,6 +7,7 @@ import { GuidedPracticeView } from './components/GuidedPracticeView';
 import { ProgressView } from './components/ProgressView';
 import { TopBar } from './components/TopBar';
 import { VocalGuideView } from './components/VocalGuideView';
+import { WelcomeFlow } from './components/WelcomeFlow';
 import {
   PRACTICE_EXERCISES,
   SHRUTI_OPTIONS,
@@ -77,6 +78,15 @@ export default function App() {
 
   // Navigation & acoustic configuration
   const [activeView, setActiveView] = useState<AppView>('practice');
+  // First-visit walkthrough. null = closed, otherwise the step to open on.
+  const [welcomeStep, setWelcomeStep] = useState<number | null>(() => {
+    try {
+      return localStorage.getItem('swaraline.welcomed') ? null : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [autoStartLesson, setAutoStartLesson] = useState(false);
   // Default to D3 (146.8 Hz) — comfortable center across male & female beginner ranges
   const [shruti, setShruti] = useState<ShrutiOption>(SHRUTI_OPTIONS[2]);
   const [tuning, setTuning] = useState<TuningSystem>('equal');
@@ -641,6 +651,38 @@ export default function App() {
     setActiveView('practice');
   }, [handleSelectExercise]);
 
+  const markWelcomed = useCallback(() => {
+    try {
+      localStorage.setItem('swaraline.welcomed', '1');
+    } catch {
+      // Storage can be unavailable (private mode); the walkthrough will just show again.
+    }
+  }, []);
+
+  const handleCloseWelcome = useCallback(() => {
+    markWelcomed();
+    setWelcomeStep(null);
+  }, [markWelcomed]);
+
+  const handleStartFirstLesson = useCallback(() => {
+    markWelcomed();
+    setWelcomeStep(null);
+    handleSelectExercise(PRACTICE_EXERCISES[0]);
+    setActiveView('practice');
+    setAutoStartLesson(true);
+  }, [markWelcomed, handleSelectExercise]);
+
+  // Start lesson 1 once the walkthrough has closed and state has settled.
+  useEffect(() => {
+    if (!autoStartLesson || activeView !== 'practice' || phase !== 'idle') return;
+    setAutoStartLesson(false);
+    void handleStartOrPause();
+  }, [autoStartLesson, activeView, phase, handleStartOrPause]);
+
+  const handlePlayFrequency = useCallback((frequency: number) => {
+    void soundRef.current?.playReferenceTone(frequency, 1.4);
+  }, []);
+
   return (
     <div className="min-h-screen flex flex-col text-slate-900">
       <TopBar
@@ -649,7 +691,25 @@ export default function App() {
         micActive={micActive}
         onToggleMic={handleToggleMic}
         micLoading={micLoading}
+        onOpenHelp={() => setWelcomeStep(0)}
       />
+
+      {welcomeStep !== null && (
+        <WelcomeFlow
+          initialStep={welcomeStep}
+          micActive={micActive}
+          micLoading={micLoading}
+          micError={micError}
+          onEnableMic={enableMicrophone}
+          liveFrequency={liveReading.frequency}
+          liveTimestamp={liveReading.timestamp}
+          currentShruti={shruti}
+          onSetShruti={setShruti}
+          onPlayTone={handlePlayFrequency}
+          onClose={handleCloseWelcome}
+          onStartFirstLesson={handleStartFirstLesson}
+        />
+      )}
 
       <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 py-6">
         {activeView === 'practice' && (
@@ -691,6 +751,7 @@ export default function App() {
             onNextExercise={handleNextExercise}
             onOpenProgress={() => handleSelectView('progress')}
             onOpenGuide={() => handleSelectView('guide')}
+            onOpenFindSa={() => setWelcomeStep(1)}
             liveReading={liveReading}
             liveAlignment={liveAlignment}
             targetCentsDiff={targetCentsDiff}
@@ -744,6 +805,9 @@ export default function App() {
             currentShruti={shruti}
             onQuickSetLowShruti={handleQuickSetLowShruti}
             onStartWarmup={handleStartWarmupFromGuide}
+            scale={scale}
+            onPlaySwaraTone={handlePlaySwaraTone}
+            onOpenWalkthrough={() => setWelcomeStep(0)}
           />
         )}
 
@@ -756,6 +820,27 @@ export default function App() {
           />
         )}
       </main>
+
+      <footer className="border-t border-slate-200/70 mt-6">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+          <span>
+            <span className="font-display font-semibold text-slate-700">SwaraLine</span> · sing,
+            see, and learn your swaras
+          </span>
+          <span className="flex items-center gap-4">
+            <button type="button" onClick={() => setWelcomeStep(0)} className="hover:text-slate-900 hover:underline">
+              How it works
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectView('engine')}
+              className="hover:text-slate-900 hover:underline"
+            >
+              For the curious: audio engine
+            </button>
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }

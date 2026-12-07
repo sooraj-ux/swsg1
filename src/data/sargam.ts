@@ -98,7 +98,7 @@ export const SHRUTI_OPTIONS: ShrutiOption[] = [
     westernNote: 'A2',
     frequency: 110.0,
     midiNote: 45,
-    vocalRangeHint: 'Deep Voice · Bass',
+    vocalRangeHint: 'Very deep voice',
   },
   {
     id: 'C3',
@@ -106,7 +106,7 @@ export const SHRUTI_OPTIONS: ShrutiOption[] = [
     westernNote: 'C3',
     frequency: 130.81,
     midiNote: 48,
-    vocalRangeHint: 'Low Voice · Baritone',
+    vocalRangeHint: 'Deep voice (many men)',
   },
   {
     id: 'D3',
@@ -114,7 +114,7 @@ export const SHRUTI_OPTIONS: ShrutiOption[] = [
     westernNote: 'D3',
     frequency: 146.83,
     midiNote: 50,
-    vocalRangeHint: 'Low-Mid · Baritone / Tenor',
+    vocalRangeHint: 'Low-medium voice (most men)',
   },
   {
     id: 'E3',
@@ -122,7 +122,7 @@ export const SHRUTI_OPTIONS: ShrutiOption[] = [
     westernNote: 'E3',
     frequency: 164.81,
     midiNote: 52,
-    vocalRangeHint: 'Mid-Low · Tenor',
+    vocalRangeHint: 'Medium voice',
   },
   {
     id: 'G3',
@@ -130,7 +130,7 @@ export const SHRUTI_OPTIONS: ShrutiOption[] = [
     westernNote: 'G3',
     frequency: 196.0,
     midiNote: 55,
-    vocalRangeHint: 'Mid Voice · Tenor / Alto',
+    vocalRangeHint: 'Medium-high voice (many women)',
   },
   {
     id: 'A3',
@@ -138,7 +138,7 @@ export const SHRUTI_OPTIONS: ShrutiOption[] = [
     westernNote: 'A3',
     frequency: 220.0,
     midiNote: 57,
-    vocalRangeHint: 'Mid-High · Alto / Mezzo',
+    vocalRangeHint: 'High voice (most women)',
   },
   {
     id: 'C4',
@@ -146,28 +146,28 @@ export const SHRUTI_OPTIONS: ShrutiOption[] = [
     westernNote: 'C4',
     frequency: 261.63,
     midiNote: 60,
-    vocalRangeHint: 'High Voice · Soprano (Middle C)',
+    vocalRangeHint: 'Very high voice',
   },
 ];
 
 export const TOLERANCE_PRESETS: TolerancePreset[] = [
   {
     id: 'relaxed',
-    label: 'Relaxed (±40¢)',
+    label: 'Easy',
     cents: 40,
-    description: 'Wider corridor for early vocal ear-training',
+    description: 'Lines far apart. Best when you are just starting.',
   },
   {
     id: 'standard',
-    label: 'Standard (±25¢)',
+    label: 'Medium',
     cents: 25,
-    description: 'Balanced studio pitch target band',
+    description: 'A good everyday challenge.',
   },
   {
     id: 'strict',
-    label: 'Precise (±15¢)',
+    label: 'Hard',
     cents: 15,
-    description: 'Tight intonation lines for fine pitch control',
+    description: 'Lines close together, for very precise singing.',
   },
 ];
 
@@ -175,24 +175,24 @@ export const PRACTICE_EXERCISES: PracticeExercise[] = [
   {
     id: 'sa-re-ga-ma',
     number: '01',
-    title: 'Sa – Re – Ga – Ma',
-    subtitle: 'Four foundational ascending Swaras',
+    title: 'First steps: Sa Re Ga Ma',
+    subtitle: 'Your first four notes, going up one at a time',
     difficulty: 'Beginner',
     steps: ['Sa', 'Re', 'Ga', 'Ma'],
   },
   {
     id: 'full-aaroh',
     number: '02',
-    title: 'Full Aaroh (Octave)',
-    subtitle: 'Complete ascending scale from Sa to Ṡa',
+    title: 'The full scale',
+    subtitle: 'All eight notes, from Sa up to high Sa (Aaroh)',
     difficulty: 'Beginner',
     steps: ['Sa', 'Re', 'Ga', 'Ma', 'Pa', 'Dha', 'Ni', 'SaHigh'],
   },
   {
     id: 'aaroh-avroh',
     number: '03',
-    title: 'Aaroh & Avroh',
-    subtitle: 'Ascend to Taar Sa and return smoothly',
+    title: 'Up and back down',
+    subtitle: 'Climb to high Sa, then come back down (Aaroh & Avroh)',
     difficulty: 'Intermediate',
     steps: [
       'Sa',
@@ -215,20 +215,36 @@ export const PRACTICE_EXERCISES: PracticeExercise[] = [
   {
     id: 'alankar-triplets',
     number: '04',
-    title: 'Alankar Step Pattern',
-    subtitle: 'Sa Re Ga · Re Ga Ma · Ga Ma Pa melodic turns',
+    title: 'Little patterns',
+    subtitle: 'Groups of three: Sa Re Ga, Re Ga Ma, Ga Ma Pa (Alankar)',
     difficulty: 'Intermediate',
     steps: ['Sa', 'Re', 'Ga', 'Re', 'Ga', 'Ma', 'Ga', 'Ma', 'Pa', 'Ma', 'Pa', 'Dha'],
   },
   {
     id: 'swara-sadhana',
     number: '05',
-    title: 'Swara Sadhana Pillars',
-    subtitle: 'Anchor your voice on tonic, fifth, and octave',
+    title: 'Steady anchors',
+    subtitle: 'Hold the strongest notes: Sa, Pa and high Sa',
     difficulty: 'Steady Hold',
     steps: ['Sa', 'Pa', 'SaHigh', 'Pa', 'Sa'],
   },
 ];
+
+/** Plain-language difficulty shown to learners. */
+export function difficultyLabel(d: PracticeExercise['difficulty']): string {
+  return d === 'Beginner' ? 'Easy' : d === 'Intermediate' ? 'Medium' : 'Breath control';
+}
+
+/** Short word for each Sa option button. */
+export const SHRUTI_SHORT_LABELS: Record<string, string> = {
+  A2: 'Deepest',
+  C3: 'Deep',
+  D3: 'Low',
+  E3: 'Medium',
+  G3: 'Mid-high',
+  A3: 'High',
+  C4: 'Highest',
+};
 
 const WESTERN_NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 

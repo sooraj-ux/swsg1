@@ -4,6 +4,7 @@ import {
   ArrowUp,
   Check,
   Mic,
+  Music,
   Pause,
   Play,
   RotateCcw,
@@ -15,7 +16,9 @@ import {
 import {
   PRACTICE_EXERCISES,
   SHRUTI_OPTIONS,
+  SHRUTI_SHORT_LABELS,
   TOLERANCE_PRESETS,
+  difficultyLabel,
   getSwaraById,
 } from '../data/sargam';
 import {
@@ -30,6 +33,7 @@ import {
   TolerancePresetId,
   TuningSystem,
 } from '../types/music';
+import { InfoTip } from './InfoTip';
 import { PitchCanvas } from './PitchCanvas';
 
 interface GuidedPracticeViewProps {
@@ -70,6 +74,7 @@ interface GuidedPracticeViewProps {
   onNextExercise: () => void;
   onOpenProgress: () => void;
   onOpenGuide: () => void;
+  onOpenFindSa: () => void;
   liveReading: PitchReading;
   liveAlignment: PitchAlignment;
   targetCentsDiff: number | null;
@@ -120,6 +125,7 @@ export function GuidedPracticeView({
   onNextExercise,
   onOpenProgress,
   onOpenGuide,
+  onOpenFindSa,
   liveReading,
   liveAlignment,
   targetCentsDiff,
@@ -161,213 +167,167 @@ export function GuidedPracticeView({
   const minVirtualFreq = scale[0].frequency * 0.85;
   const maxVirtualFreq = scale[scale.length - 1].frequency * 1.12;
 
-  const renderPhaseInstruction = () => {
-    if (phase === 'listening') {
-      return `Listen carefully to the reference tone for ${targetSwara.label} (${targetSwara.fullName}).`;
+  const holdFraction = Math.min(1, holdSecondsElapsed / holdDurationSec);
+  const noteNumber = Math.min(stepIndex + 1, exercise.steps.length);
+  const hasInput = micActive || virtualMode;
+
+  type CoachTone = 'idle' | 'listen' | 'good' | 'low' | 'high' | 'done';
+  const coach = ((): { tone: CoachTone; title: string; sub?: string } => {
+    const name = targetSwara.label;
+    if (phase === 'exercise_complete') {
+      return { tone: 'done', title: 'Lesson complete!', sub: 'See how you did below.' };
     }
-    if (phase === 'singing') {
-      if (!micActive && !virtualMode) {
-        return `Enable your microphone or test slider to sing ${targetSwara.label} between the two lines.`;
-      }
-      return `Sing ${targetSwara.label} and hold your pitch curve steady between the two horizontal lines.`;
+    if (phase === 'idle') {
+      return {
+        tone: 'idle',
+        title: 'Tap “Start lesson” to begin',
+        sub: `You'll hear “${name}” first. Then sing it back.`,
+      };
+    }
+    if (phase === 'listening') {
+      return { tone: 'listen', title: `Listen… this is “${name}”`, sub: 'Get ready to sing it back.' };
     }
     if (phase === 'note_complete') {
-      return `Well held on ${targetSwara.label}. Preparing the next Swara...`;
+      return { tone: 'good', title: 'Nice! On to the next note…' };
     }
-    if (phase === 'exercise_complete') {
-      return `Sequence complete. Your score has been saved to Progress.`;
-    }
-    return `Press Start Exercise to hear ${targetSwara.label} first, then sing it back between the two lines.`;
-  };
-
-  const renderAlignmentStatus = () => {
-    if (phase === 'listening') {
-      return (
-        <div className="flex items-center gap-2 text-blue-700 font-medium text-sm">
-          <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Playing Reference</span>
-        </div>
-      );
+    if (!hasInput) {
+      return { tone: 'idle', title: 'Turn on your mic to sing', sub: 'Tap “Turn on Mic” at the top of the screen.' };
     }
     if (liveAlignment === 'in_tune') {
-      return (
-        <div className="flex items-center gap-1.5 text-emerald-700 font-semibold text-sm">
-          <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>
-            In Tune ·{' '}
-            {targetCentsDiff !== null
-              ? `${targetCentsDiff >= 0 ? '+' : ''}${Math.round(targetCentsDiff)}¢`
-              : '0¢'}
-          </span>
-        </div>
-      );
-    }
-    if (liveAlignment === 'sharp') {
-      return (
-        <div className="flex items-center gap-1.5 text-amber-700 font-semibold text-sm">
-          <ArrowDown className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>
-            Too High — Sing Lower (
-            {targetCentsDiff !== null ? `+${Math.round(targetCentsDiff)}¢` : ''})
-          </span>
-        </div>
-      );
+      return { tone: 'good', title: 'Perfect! Hold it there', sub: 'Keep the note steady until the bar fills.' };
     }
     if (liveAlignment === 'flat') {
-      return (
-        <div className="flex items-center gap-1.5 text-red-700 font-semibold text-sm">
-          <ArrowUp className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>
-            Too Low — Sing Higher (
-            {targetCentsDiff !== null ? `${Math.round(targetCentsDiff)}¢` : ''})
-          </span>
-        </div>
-      );
+      return { tone: 'low', title: 'A little higher', sub: 'Your voice is below the gold lines.' };
     }
-    return (
-      <div className="flex items-center gap-1.5 text-slate-500 font-medium text-sm">
-        <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span>{micActive || virtualMode ? 'Listening for voice' : 'Input paused'}</span>
-      </div>
-    );
+    if (liveAlignment === 'sharp') {
+      return { tone: 'high', title: 'A little lower', sub: 'Your voice is above the gold lines.' };
+    }
+    return { tone: 'listen', title: `Your turn: sing “${name}”`, sub: `Stretch it out: “${name}aaa…”` };
+  })();
+
+  const coachStyles: Record<CoachTone, string> = {
+    idle: 'bg-slate-100 border-slate-200 text-slate-900',
+    listen: 'bg-saffron-300/25 border-saffron-400/60 text-slate-900',
+    good: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+    low: 'bg-red-50 border-red-200 text-red-900',
+    high: 'bg-amber-50 border-amber-300 text-amber-950',
+    done: 'bg-emerald-50 border-emerald-300 text-emerald-900',
   };
+
+  const CoachIcon =
+    coach.tone === 'good' || coach.tone === 'done'
+      ? Check
+      : coach.tone === 'low'
+        ? ArrowUp
+        : coach.tone === 'high'
+          ? ArrowDown
+          : phase === 'listening'
+            ? Volume2
+            : phase === 'idle'
+              ? Music
+              : Mic;
+
+  const scoreMessage =
+    avgSessionScore === null
+      ? ''
+      : avgSessionScore >= 85
+        ? 'Excellent! You were right on the notes.'
+        : avgSessionScore >= 65
+          ? 'Good work. Most of your notes were in tune.'
+          : 'Nice start! It gets easier with practice. Try the Easy setting or sing this lesson again.';
+
+  const secondaryBtn =
+    'inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
-      {/* LEFT ZONE: Interactive Pitch Stage */}
-      <section aria-label="Vocal pitch stage" className="space-y-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
-          {/* Stage Top Summary Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-            <div className="space-y-1">
-              <div className="flex items-baseline gap-3">
-                <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
-                  {targetSwara.label}
-                  <span className="ml-3 text-2xl sm:text-3xl font-normal text-blue-700">
-                    {targetSwara.devanagari}
-                  </span>
-                </h1>
-                <span className="text-xs font-mono tabular-nums text-slate-500">
-                  {targetSwara.westernName} · {targetSwara.frequency.toFixed(1)} Hz
+      {/* LEFT: the singing stage */}
+      <section aria-label="Singing area" className="space-y-4">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
+          {/* What you're singing now */}
+          <div className="flex items-end justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <p className="text-xs font-medium text-slate-500 truncate">
+                {exercise.title} · Note {noteNumber} of {exercise.steps.length}
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-none">
+                {targetSwara.label}
+                <span className="ml-3 text-3xl sm:text-4xl font-normal text-blue-700">
+                  {targetSwara.devanagari}
                 </span>
-              </div>
-              <p className="text-sm text-slate-600">{renderPhaseInstruction()}</p>
+              </h1>
             </div>
-
-            {/* Live Frequency & Alignment Readout */}
-            <div className="flex flex-col sm:items-end gap-1 shrink-0">
-              {renderAlignmentStatus()}
-              <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums text-slate-500">
-                <span>
-                  Pitch:{' '}
-                  <strong className="font-medium text-slate-900">
-                    {liveReading.frequency
-                      ? `${liveReading.frequency.toFixed(1)} Hz`
-                      : '— Hz'}
-                  </strong>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Hold:{' '}
-                  <strong className="font-medium text-slate-900">
-                    {holdSecondsElapsed.toFixed(1)}s / {holdDurationSec.toFixed(1)}s
-                  </strong>
-                </span>
-                {avgSessionScore !== null && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      Score:{' '}
-                      <strong className="font-semibold text-blue-700">
-                        {avgSessionScore}/100
-                      </strong>
-                    </span>
-                  </>
-                )}
-              </div>
+            <div className="text-right shrink-0">
+              <p className="text-[11px] text-slate-500">You&apos;re singing</p>
+              <p className="font-display text-xl font-semibold text-slate-900">
+                {liveReading.nearestSwara && hasInput ? liveReading.nearestSwara.label : '—'}
+              </p>
             </div>
           </div>
 
-          {/* Contextual Microphone Error or Octave Mismatch Hint */}
+          {/* Big, plain-language coach */}
+          <div
+            aria-live="polite"
+            className={`rounded-xl border px-4 py-3 transition-colors duration-200 ${coachStyles[coach.tone]}`}
+          >
+            <div className="flex items-center gap-3">
+              <span className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-white/70">
+                <CoachIcon className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-base sm:text-lg font-semibold leading-tight">{coach.title}</p>
+                {coach.sub && <p className="text-xs sm:text-sm opacity-80 mt-0.5">{coach.sub}</p>}
+              </div>
+            </div>
+            {phase === 'singing' && hasInput && (
+              <div className="mt-3 flex items-center gap-2">
+                <div className="flex-1 h-2 rounded-full bg-white/70 overflow-hidden" aria-hidden="true">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-[width] duration-100"
+                    style={{ width: `${Math.round(holdFraction * 100)}%` }}
+                  />
+                </div>
+                <span className="text-[11px] font-medium opacity-80 whitespace-nowrap">
+                  Hold {holdSecondsElapsed.toFixed(1)} / {holdDurationSec.toFixed(1)}s
+                </span>
+              </div>
+            )}
+          </div>
+
           {micError && (
             <div
               role="alert"
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800"
             >
               <span>{micError}</span>
               <button
                 type="button"
                 onClick={onToggleVirtualMode}
-                className="px-3 py-1.5 text-xs font-medium bg-white text-slate-900 border border-red-200 rounded-md hover:bg-slate-50 whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 text-xs font-medium bg-white text-slate-900 border border-red-200 rounded-full hover:bg-slate-50 whitespace-nowrap shrink-0"
               >
-                Use Virtual Pitch Slider
+                Try the demo instead
               </button>
             </div>
           )}
 
           {octaveHint && phase === 'singing' && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
               <span>
                 {octaveHint === 'octave_low'
-                  ? 'Your voice is one full octave below the target. Sing higher, or tap Match Sa to fit your natural voice.'
-                  : 'Your voice is one full octave above the target. Sing lower, or pick a higher Sa scale.'}
+                  ? 'You’re singing the right note, but in a deeper voice than the target. Try singing higher, or let us fit Sa to your voice.'
+                  : 'You’re singing the right note, but in a higher voice than the target. Try singing lower, or let us fit Sa to your voice.'}
               </span>
               <button
                 type="button"
                 onClick={onMatchVoiceToSa}
-                className="px-2.5 py-1 text-xs font-semibold rounded bg-white border border-amber-300 text-amber-950 hover:bg-amber-100 whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 text-xs font-semibold rounded-full bg-white border border-amber-300 hover:bg-amber-100 whitespace-nowrap shrink-0"
               >
-                Match Sa to My Voice
+                Fit Sa to my voice
               </button>
             </div>
           )}
 
-          {/* Canvas Toolbar: View Zoom + Virtual Pitch Test Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="group"
-              aria-label="Pitch viewport scale"
-              className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
-            >
-              <button
-                type="button"
-                onClick={() => onChangeViewMode('focused')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  viewMode === 'focused'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Focused Target Lines
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeViewMode('octave')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  viewMode === 'octave'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Full Octave
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={onToggleVirtualMode}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
-                virtualMode
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900 hover:border-slate-300'
-              }`}
-            >
-              <Sliders className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>{virtualMode ? 'Virtual Voice Active' : 'Test Without Mic'}</span>
-            </button>
-          </div>
-
-          {/* Real-Time Pitch Canvas */}
+          {/* Live pitch picture */}
           <PitchCanvas
             scale={scale}
             targetSwara={targetSwara}
@@ -378,121 +338,139 @@ export function GuidedPracticeView({
             liveSemitoneRef={liveSemitoneRef}
             liveAlignmentRef={liveAlignmentRef}
             holdProgressRef={holdProgressRef}
-            height={400}
+            height={360}
           />
 
-          {/* Compact Contextual Mouth & Breath Tip */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-600">
-            <span>
-              {liveAlignment === 'flat' ? (
+          {/* How to read the picture + view options */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-4 h-[3px] rounded bg-violet-300" aria-hidden="true" /> Your voice
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-4 h-2.5 rounded-sm border-y-2 border-saffron-400 bg-saffron-300/30" aria-hidden="true" /> Target: stay inside
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-4 h-[3px] rounded bg-emerald-400" aria-hidden="true" /> Green = in tune
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div role="group" aria-label="How much to show" className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-full">
+                {(['focused', 'octave'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => onChangeViewMode(mode)}
+                    className={`px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${
+                      viewMode === mode ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {mode === 'focused' ? 'Close-up' : 'All notes'}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={onToggleVirtualMode}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-full border transition-colors whitespace-nowrap ${
+                  virtualMode
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
+                }`}
+              >
+                <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
+                {virtualMode ? 'Demo on' : 'No mic? Demo'}
+              </button>
+            </div>
+          </div>
+
+          {/* Main actions, right under the picture so they're easy to reach on a phone */}
+          <div className="grid grid-cols-[1fr_auto_auto_auto] gap-2">
+            <button
+              type="button"
+              onClick={onStartOrPause}
+              className={`inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 focus-visible:ring-offset-2 ${
+                isRunning ? 'bg-slate-900 text-white hover:bg-slate-800' : 'bg-blue-700 text-white hover:bg-blue-800'
+              }`}
+            >
+              {isRunning ? (
                 <>
-                  <strong className="text-slate-900">Higher-pitch cue: </strong>
-                  Drop your jaw vertically (don&apos;t pull lips wide), keep your chin level, and lift the back of your palate with steady belly breath.
-                </>
-              ) : liveAlignment === 'sharp' ? (
-                <>
-                  <strong className="text-slate-900">Relaxation cue: </strong>
-                  Soften throat tension, lower air pressure slightly, and let your voice settle gently down between the lines.
+                  <Pause className="w-4 h-4" aria-hidden="true" /> Pause
                 </>
               ) : (
                 <>
-                  <strong className="text-slate-900">Vocal tip: </strong>
-                  Sustain an open vowel (&ldquo;Aa&rdquo;) after the consonant so your pitch curve stays smooth and unbroken.
+                  <Play className="w-4 h-4" aria-hidden="true" />
+                  {phase === 'exercise_complete' ? 'Sing again' : stepIndex > 0 ? 'Continue' : 'Start lesson'}
                 </>
               )}
-            </span>
-            <button
-              type="button"
-              onClick={onOpenGuide}
-              className="text-blue-700 font-semibold hover:underline whitespace-nowrap shrink-0 self-start sm:self-auto"
-            >
-              Full Vocal Guide
+            </button>
+            <button type="button" onClick={onReplayReference} className={secondaryBtn} title="Hear the note again">
+              <Volume2 className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Hear note</span>
+            </button>
+            <button type="button" onClick={onSkipStep} className={secondaryBtn} title="Skip to the next note">
+              <SkipForward className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Skip</span>
+            </button>
+            <button type="button" onClick={onResetExercise} className={secondaryBtn} title="Start this lesson over">
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Restart</span>
             </button>
           </div>
 
-          {/* Optional Virtual Voice Slider */}
           {virtualMode && (
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-slate-900">
-                    Virtual Pitch Simulator (Web Audio Oscillator → AnalyserNode)
-                  </p>
+                  <p className="text-sm font-semibold text-slate-900">Demo voice</p>
                   <p className="text-xs text-slate-500">
-                    Drag the slider to steer the pitch curve between the two horizontal target lines.
+                    No microphone needed. Press “Sing”, then drag the slider to move the line between the gold lines.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono tabular-nums text-slate-700">
-                    {virtualFreq.toFixed(1)} Hz
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onChangeVirtualPitch(virtualFreq, !virtualSinging)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                      virtualSinging
-                        ? 'bg-emerald-700 text-white hover:bg-emerald-800'
-                        : 'bg-blue-700 text-white hover:bg-blue-800'
-                    }`}
-                  >
-                    {virtualSinging ? 'Stop Singing' : 'Sing Tone'}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => onChangeVirtualPitch(virtualFreq, !virtualSinging)}
+                  className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
+                    virtualSinging ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-blue-700 text-white hover:bg-blue-800'
+                  }`}
+                >
+                  {virtualSinging ? 'Stop' : 'Sing'}
+                </button>
               </div>
               <input
                 type="range"
-                aria-label="Simulated vocal pitch frequency"
+                aria-label="Demo voice pitch"
                 min={minVirtualFreq}
                 max={maxVirtualFreq}
                 step={0.2}
                 value={virtualFreq}
-                onChange={(e) =>
-                  onChangeVirtualPitch(parseFloat(e.target.value), true)
-                }
+                onChange={(e) => onChangeVirtualPitch(parseFloat(e.target.value), true)}
                 className="w-full cursor-pointer"
               />
-              <div className="flex items-center justify-between text-[11px] font-mono text-slate-500">
-                <span>
-                  {scale[0].label} ({scale[0].frequency.toFixed(0)} Hz)
-                </span>
-                <span>
-                  Target: {targetSwara.label} ({targetSwara.frequency.toFixed(1)} Hz)
-                </span>
-                <span>
-                  {scale[scale.length - 1].label} (
-                  {scale[scale.length - 1].frequency.toFixed(0)} Hz)
-                </span>
+              <div className="flex items-center justify-between text-[11px] text-slate-500">
+                <span>Lower</span>
+                <span>Target: {targetSwara.label}</span>
+                <span>Higher</span>
               </div>
             </div>
           )}
 
-          {/* Exercise Sequence Strip */}
-          <div className="pt-2 space-y-2">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>
-                {exercise.number}. {exercise.title} · Tap any note to practice it
-              </span>
-              <span className="font-mono tabular-nums">
-                Note {Math.min(stepIndex + 1, exercise.steps.length)} of{' '}
-                {exercise.steps.length}
-              </span>
-            </div>
-
+          {/* Notes in this lesson */}
+          <div className="pt-1 space-y-2">
+            <p className="text-xs text-slate-500">
+              Notes in this lesson. Tap one to practise just that note.
+            </p>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
               {exercise.steps.map((swaraId, idx) => {
                 const note = getSwaraById(scale, swaraId);
-                const completedStat = completedStats.find(
-                  (s) => s.stepIndex === idx
-                );
-                const isCurrent =
-                  idx === stepIndex && phase !== 'exercise_complete';
-
+                const completedStat = completedStats.find((s) => s.stepIndex === idx);
+                const isCurrent = idx === stepIndex && phase !== 'exercise_complete';
                 return (
                   <button
                     key={`${swaraId}-${idx}`}
                     type="button"
                     onClick={() => onSelectStep(idx)}
-                    className={`relative flex flex-col items-center justify-center py-2.5 px-2 rounded-lg border text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                    className={`relative flex flex-col items-center justify-center py-2.5 px-2 rounded-xl border text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 ${
                       isCurrent
                         ? 'bg-saffron-300/30 border-saffron-500 text-slate-900 shadow-[0_0_0_3px_rgba(242,184,75,0.2)]'
                         : completedStat
@@ -500,164 +478,110 @@ export function GuidedPracticeView({
                           : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'
                     }`}
                   >
-                    <span className="font-display text-base font-semibold leading-tight">
-                      {note.label}
-                    </span>
-                    <span className="text-[11px] font-mono tabular-nums text-slate-500 mt-0.5">
-                      {completedStat
-                        ? `${completedStat.overallScore} · ±${Math.round(completedStat.avgAbsCents)}¢`
-                        : note.westernName}
+                    <span className="font-display text-base font-semibold leading-tight">{note.label}</span>
+                    <span className="text-[11px] text-slate-500 mt-0.5">
+                      {completedStat ? `${completedStat.overallScore} pts` : note.devanagari}
                     </span>
                     {completedStat && (
-                      <Check
-                        className="w-3.5 h-3.5 text-emerald-600 absolute top-1.5 right-1.5"
-                        aria-hidden="true"
-                      />
+                      <Check className="w-3.5 h-3.5 text-emerald-600 absolute top-1.5 right-1.5" aria-hidden="true" />
                     )}
                   </button>
                 );
               })}
             </div>
           </div>
+
+          {/* One simple singing tip */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600">
+            <span>
+              <strong className="text-slate-900">Tip: </strong>
+              {liveAlignment === 'flat'
+                ? 'To go higher, open your mouth a little taller (not wider), keep your chin level, and use a steady breath. Don’t push louder.'
+                : liveAlignment === 'sharp'
+                  ? 'To come down, relax your throat and use a little less air. Let the note settle gently.'
+                  : 'Hold a long open “aa” sound after the first letter. A long vowel gives a smooth, steady line.'}
+            </span>
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="text-blue-700 font-semibold hover:underline whitespace-nowrap self-start sm:self-auto"
+            >
+              More singing tips
+            </button>
+          </div>
         </div>
 
-        {/* Completion Score Breakdown Panel */}
+        {/* Results */}
         {phase === 'exercise_complete' && (
-          <div className="bg-white border border-emerald-200 rounded-xl p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <h2 className="font-display text-xl font-semibold text-slate-900">
-                  Sequence Complete: {exercise.title}
-                </h2>
-                <p className="text-sm text-slate-600">
-                  Session saved to your Progress tracker.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={onOpenProgress}
-                  className="px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
-                >
-                  View Progress
-                </button>
-                <button
-                  type="button"
-                  onClick={onResetExercise}
-                  className="px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
-                >
-                  Practice Again
-                </button>
-                <button
-                  type="button"
-                  onClick={onNextExercise}
-                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 whitespace-nowrap shrink-0"
-                >
-                  Next Sequence
-                </button>
-              </div>
+          <div className="bg-white border border-emerald-200 rounded-2xl p-5 space-y-4">
+            <div className="space-y-1">
+              <h2 className="font-display text-2xl font-semibold text-slate-900">Well done!</h2>
+              <p className="text-sm text-slate-600">{scoreMessage}</p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+            <div className="grid grid-cols-3 gap-3 py-3 border-y border-slate-100">
               <div>
-                <div className="text-xs text-slate-500">Overall Score</div>
-                <div className="font-mono tabular-nums text-xl font-semibold text-emerald-700 mt-0.5">
-                  {avgSessionScore ?? 0} / 100
+                <div className="text-xs text-slate-500">Score</div>
+                <div className="font-display text-2xl font-semibold text-emerald-700 mt-0.5">
+                  {avgSessionScore ?? 0}
+                  <span className="text-sm text-slate-400 font-normal"> / 100</span>
                 </div>
               </div>
               <div>
-                <div className="text-xs text-slate-500">Avg. Pitch Error</div>
-                <div className="font-mono tabular-nums text-xl font-semibold text-slate-900 mt-0.5">
-                  ±{avgSessionDeviation ?? 0}¢
+                <div className="flex items-center gap-1 text-xs text-slate-500">
+                  Closeness
+                  <InfoTip term="Closeness (cents)">
+                    How far you were from the exact note, on average. Notes are measured in
+                    “cents”: 100 cents is the gap between two neighbouring piano keys. Under 15 is
+                    excellent, under 30 is good.
+                  </InfoTip>
+                </div>
+                <div className="font-display text-2xl font-semibold text-slate-900 mt-0.5">
+                  ±{avgSessionDeviation ?? 0}
+                  <span className="text-sm text-slate-400 font-normal"> cents</span>
                 </div>
               </div>
               <div>
-                <div className="text-xs text-slate-500">Hold Stability</div>
-                <div className="font-mono tabular-nums text-xl font-semibold text-slate-900 mt-0.5">
+                <div className="flex items-center gap-1 text-xs text-slate-500">
+                  Steadiness
+                  <InfoTip term="Steadiness" align="right">
+                    How still your voice stayed while holding each note. 100% means a perfectly
+                    steady line.
+                  </InfoTip>
+                </div>
+                <div className="font-display text-2xl font-semibold text-slate-900 mt-0.5">
                   {avgSessionStability ?? 0}%
                 </div>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onNextExercise}
+                className="px-5 py-2.5 text-sm font-semibold rounded-full bg-blue-700 text-white hover:bg-blue-800"
+              >
+                Next lesson
+              </button>
+              <button type="button" onClick={onResetExercise} className={secondaryBtn}>
+                Sing this again
+              </button>
+              <button type="button" onClick={onOpenProgress} className={secondaryBtn}>
+                See my progress
+              </button>
             </div>
           </div>
         )}
       </section>
 
-      {/* RIGHT ZONE: Control & Session Deck */}
-      <aside
-        aria-label="Practice controls and vocal settings"
-        className="space-y-4"
-      >
-        {/* Session Transport Controls */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-slate-900">
-              Call & Response
-            </h2>
-            <span className="text-xs font-mono tabular-nums text-slate-500">
-              Sa = {shruti.westernNote} ({shruti.frequency.toFixed(0)} Hz)
-            </span>
+      {/* RIGHT: lessons and settings */}
+      <aside aria-label="Lessons and settings" className="space-y-4">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-slate-900">Lessons</h2>
+            <p className="text-xs text-slate-500">Start with lesson 1 and work your way down.</p>
           </div>
-
-          <button
-            type="button"
-            onClick={onStartOrPause}
-            className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
-              isRunning
-                ? 'bg-slate-900 text-white hover:bg-slate-800'
-                : 'bg-blue-700 text-white hover:bg-blue-800'
-            }`}
-          >
-            {isRunning ? (
-              <>
-                <Pause className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Pause Session</span>
-              </>
-            ) : (
-              <>
-                <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {phase === 'exercise_complete'
-                    ? 'Restart Exercise'
-                    : 'Start Exercise'}
-                </span>
-              </>
-            )}
-          </button>
-
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={onReplayReference}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap"
-            >
-              <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Hear Note</span>
-            </button>
-            <button
-              type="button"
-              onClick={onSkipStep}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap"
-            >
-              <SkipForward className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Skip</span>
-            </button>
-            <button
-              type="button"
-              onClick={onResetExercise}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap"
-            >
-              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Reset</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Progressive Exercise Selector */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-          <h2 className="font-display text-lg font-semibold text-slate-900">
-            Practice Sequences
-          </h2>
-          <div className="divide-y divide-slate-100">
+          <div className="space-y-1">
             {PRACTICE_EXERCISES.map((item) => {
               const selected = item.id === exercise.id;
               return (
@@ -665,55 +589,53 @@ export function GuidedPracticeView({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectExercise(item)}
-                  className={`w-full text-left py-2.5 px-2.5 -mx-2.5 rounded-lg transition-colors ${
-                    selected
-                      ? 'bg-blue-50/80 text-slate-900'
-                      : 'hover:bg-slate-50 text-slate-700'
+                  className={`w-full flex items-start gap-3 text-left p-2.5 rounded-xl transition-colors ${
+                    selected ? 'bg-saffron-300/25 ring-1 ring-saffron-400/60' : 'hover:bg-slate-50'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`text-sm font-medium ${
-                        selected ? 'text-blue-900 font-semibold' : 'text-slate-900'
-                      }`}
-                    >
-                      {item.number}. {item.title}
+                  <span
+                    className={`grid place-items-center w-7 h-7 shrink-0 rounded-full text-xs font-bold ${
+                      selected ? 'bg-saffron-400 text-slate-950' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {Number(item.number)}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-slate-900">{item.title}</span>
+                    <span className="block text-xs text-slate-500 mt-0.5">{item.subtitle}</span>
+                    <span className="block text-[11px] text-slate-400 mt-0.5">
+                      {difficultyLabel(item.difficulty)} · {item.steps.length} notes
                     </span>
-                    <span className="text-xs font-mono tabular-nums text-slate-500 shrink-0">
-                      {item.steps.length} notes
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {item.subtitle} · {item.difficulty}
-                  </p>
+                  </span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Acoustic Scale, Tolerance Lines & Tanpura Drone Settings */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
-          <h2 className="font-display text-lg font-semibold text-slate-900">
-            Scale & Target Lines
-          </h2>
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-5">
+          <h2 className="font-display text-lg font-semibold text-slate-900">Settings</h2>
 
-          {/* Tonic (Sa) Selector */}
+          {/* Sa */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-slate-700">
-                Root Pitch (Sa)
-              </label>
+              <span className="flex items-center gap-1 text-sm font-semibold text-slate-800">
+                Your home note (Sa)
+                <InfoTip term="Sa">
+                  Sa is the starting note that all the other notes are built on, like “Do” in
+                  Do-Re-Mi. Pick a Sa that matches your voice so the notes feel comfortable, not
+                  strained. Deeper voices need a lower Sa.
+                </InfoTip>
+              </span>
               <button
                 type="button"
-                onClick={onMatchVoiceToSa}
-                disabled={!liveReading.frequency}
-                className="text-xs font-medium text-blue-700 hover:underline disabled:text-slate-400 disabled:no-underline whitespace-nowrap"
+                onClick={onOpenFindSa}
+                className="text-xs font-semibold text-blue-700 hover:underline whitespace-nowrap"
               >
-                {liveReading.frequency ? 'Match Sa to My Voice' : 'Hum to match Sa'}
+                Find it for me
               </button>
             </div>
-            <div className="grid grid-cols-7 gap-1">
+            <div className="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-4 gap-1.5">
               {SHRUTI_OPTIONS.map((opt) => {
                 const active = opt.id === shruti.id;
                 return (
@@ -721,26 +643,31 @@ export function GuidedPracticeView({
                     key={opt.id}
                     type="button"
                     onClick={() => onChangeShruti(opt)}
-                    className={`py-1.5 text-xs font-mono font-medium rounded-md border transition-colors ${
+                    className={`py-1.5 px-1 rounded-lg border text-center transition-colors ${
                       active
                         ? 'bg-slate-900 text-white border-slate-900'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    {opt.label}
+                    <span className="block text-xs font-medium">{SHRUTI_SHORT_LABELS[opt.id] ?? opt.label}</span>
+                    <span className={`block text-[10px] ${active ? 'text-slate-300' : 'text-slate-400'}`}>{opt.label}</span>
                   </button>
                 );
               })}
             </div>
-            <p className="text-xs text-slate-500">{shruti.vocalRangeHint}</p>
+            <p className="text-xs text-slate-500">Now: {shruti.vocalRangeHint}</p>
           </div>
 
-          {/* Horizontal Target Corridor Tolerance */}
+          {/* Difficulty */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-slate-700">
-              Line Spacing (Pitch Tolerance)
-            </label>
-            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg">
+            <span className="flex items-center gap-1 text-sm font-semibold text-slate-800">
+              Difficulty
+              <InfoTip term="Difficulty">
+                Sets how far apart the two gold lines are. On Easy you can be a little off and
+                still count as in tune. On Hard you need to be very close to the exact note.
+              </InfoTip>
+            </span>
+            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-full">
               {TOLERANCE_PRESETS.map((preset) => {
                 const active = preset.id === toleranceId;
                 return (
@@ -748,13 +675,11 @@ export function GuidedPracticeView({
                     key={preset.id}
                     type="button"
                     onClick={() => onChangeTolerance(preset.id)}
-                    className={`py-1.5 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                    className={`py-1.5 text-xs font-semibold rounded-full transition-colors ${
+                      active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    ±{preset.cents}¢
+                    {preset.label}
                   </button>
                 );
               })}
@@ -764,44 +689,25 @@ export function GuidedPracticeView({
             </p>
           </div>
 
-          {/* Hold Duration Slider */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <label
-                htmlFor="hold-duration-slider"
-                className="font-semibold text-slate-700"
-              >
-                Hold Time to Pass
-              </label>
-              <span className="font-mono tabular-nums text-slate-600">
-                {holdDurationSec.toFixed(1)} s
-              </span>
-            </div>
-            <input
-              id="hold-duration-slider"
-              type="range"
-              min={0.8}
-              max={3.0}
-              step={0.1}
-              value={holdDurationSec}
-              onChange={(e) => onChangeHoldDuration(parseFloat(e.target.value))}
-              className="w-full cursor-pointer"
-            />
-          </div>
-
-          {/* Tanpura Drone Control */}
-          <div className="pt-3 border-t border-slate-100 space-y-2.5">
-            <div className="flex items-center justify-between">
+          {/* Tanpura */}
+          <div className="pt-4 border-t border-slate-100 space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold text-slate-700">
-                  Tanpura Drone (Sa + Pa)
-                </p>
-                <p className="text-xs text-slate-500">Continuous tonal anchor</p>
+                <span className="flex items-center gap-1 text-sm font-semibold text-slate-800">
+                  Background drone
+                  <InfoTip term="Tanpura drone">
+                    A soft, continuous hum of your Sa, like the tanpura heard behind classical
+                    singers. It gives your ear something to lean on, so staying in tune is easier.
+                  </InfoTip>
+                </span>
+                <p className="text-xs text-slate-500">A soft tanpura hum that helps you stay in tune</p>
               </div>
               <button
                 type="button"
                 onClick={onToggleDrone}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                role="switch"
+                aria-checked={droneActive}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors whitespace-nowrap shrink-0 ${
                   droneActive
                     ? 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800'
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -809,27 +715,20 @@ export function GuidedPracticeView({
               >
                 {droneActive ? (
                   <>
-                    <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>Drone On</span>
+                    <Volume2 className="w-3.5 h-3.5" aria-hidden="true" /> On
                   </>
                 ) : (
                   <>
-                    <VolumeX className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>Drone Off</span>
+                    <VolumeX className="w-3.5 h-3.5" aria-hidden="true" /> Off
                   </>
                 )}
               </button>
             </div>
-
             {droneActive && (
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="drone-volume-slider" className="text-slate-600">
-                    Drone Volume
-                  </label>
-                  <span className="font-mono tabular-nums text-slate-600">
-                    {Math.round(droneVolume * 100)}%
-                  </span>
+                <div className="flex items-center justify-between text-xs text-slate-600">
+                  <label htmlFor="drone-volume-slider">Drone volume</label>
+                  <span>{Math.round(droneVolume * 100)}%</span>
                 </div>
                 <input
                   id="drone-volume-slider"
@@ -845,45 +744,64 @@ export function GuidedPracticeView({
             )}
           </div>
 
-          {/* Tuning System Toggle */}
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-slate-700">Tuning</span>
-            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
-              <button
-                type="button"
-                onClick={() => onChangeTuning('equal')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                  tuning === 'equal'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                12-TET
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeTuning('just')}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                  tuning === 'just'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Just Intonation
-              </button>
-            </div>
-          </div>
+          {/* Advanced */}
+          <details className="group pt-4 border-t border-slate-100">
+            <summary className="cursor-pointer list-none flex items-center justify-between text-sm font-semibold text-slate-800">
+              More settings
+              <span className="text-xs font-normal text-slate-500 group-open:hidden">Show</span>
+              <span className="text-xs font-normal text-slate-500 hidden group-open:inline">Hide</span>
+            </summary>
+            <div className="pt-4 space-y-4">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <label htmlFor="hold-duration-slider" className="font-semibold text-slate-700">
+                    How long to hold each note
+                  </label>
+                  <span className="text-slate-600">{holdDurationSec.toFixed(1)} seconds</span>
+                </div>
+                <input
+                  id="hold-duration-slider"
+                  type="range"
+                  min={0.8}
+                  max={3.0}
+                  step={0.1}
+                  value={holdDurationSec}
+                  onChange={(e) => onChangeHoldDuration(parseFloat(e.target.value))}
+                  className="w-full cursor-pointer"
+                />
+              </div>
 
-          {/* Live Session Metrics Footer */}
-          {completedStats.length > 0 && (
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 font-mono tabular-nums">
-              <span>Score: {avgSessionScore}/100</span>
-              <span aria-hidden="true">·</span>
-              <span>Stability: {avgSessionStability}%</span>
-              <span aria-hidden="true">·</span>
-              <span>±{avgSessionDeviation ?? 0}¢</span>
+              <div className="space-y-2">
+                <span className="flex items-center gap-1 text-xs font-semibold text-slate-700">
+                  Tuning style
+                  <InfoTip term="Tuning style">
+                    “Piano” spaces the notes evenly, like a keyboard or harmonium. “Traditional”
+                    uses the pure note spacing of classical Indian music, which sounds a little
+                    sweeter against the drone. Beginners can leave this on Piano.
+                  </InfoTip>
+                </span>
+                <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-full">
+                  {(['equal', 'just'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => onChangeTuning(t)}
+                      className={`py-1.5 text-xs font-semibold rounded-full transition-colors ${
+                        tuning === t ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {t === 'equal' ? 'Piano' : 'Traditional'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-400">
+                Sa = {shruti.westernNote} ({shruti.frequency.toFixed(0)} Hz)
+                {liveReading.frequency && hasInput ? ` · You: ${liveReading.frequency.toFixed(0)} Hz` : ''}
+              </p>
             </div>
-          )}
+          </details>
         </div>
       </aside>
     </div>

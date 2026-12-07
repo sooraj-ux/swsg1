@@ -70,23 +70,23 @@ export function FreePitchLabView({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div className="space-y-1">
             <h1 className="font-display text-2xl font-semibold text-slate-900">
-              Free Pitch Lab
+              Free Sing
             </h1>
             <p className="text-sm text-slate-600">
-              Tap any Swara to lock the two horizontal target lines, or choose Auto-Follow. If your curve sits below Sa, lower your Sa scale or hum and tap Match Sa.
+              Sing anything and see which note you are on. Tap a note below to practise just that one, or leave it on “Any note” and the gold lines will follow your voice.
             </p>
           </div>
 
           {/* Live Readout */}
           <div className="flex items-center gap-6 shrink-0 font-mono tabular-nums">
             <div>
-              <div className="text-[11px] text-slate-500">Detected Swara</div>
+              <div className="text-[11px] text-slate-500">You&apos;re singing</div>
               <div className="text-xl font-semibold text-slate-900 font-display">
                 {nearest ? `${nearest.label} (${nearest.westernName})` : '—'}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500">Frequency</div>
+              <div className="text-[11px] text-slate-500">Pitch</div>
               <div className="text-lg font-medium text-slate-900">
                 {liveReading.frequency
                   ? `${liveReading.frequency.toFixed(1)} Hz`
@@ -94,7 +94,7 @@ export function FreePitchLabView({
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500">Offset</div>
+              <div className="text-[11px] text-slate-500">Off by (cents)</div>
               <div
                 className={`text-lg font-medium ${
                   liveAlignment === 'in_tune'
@@ -126,7 +126,7 @@ export function FreePitchLabView({
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
             >
-              Auto-Follow Voice
+              Any note
             </button>
             {scale.map((swara) => {
               const active = selectedSwaraId === swara.id;

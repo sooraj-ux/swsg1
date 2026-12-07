@@ -41,10 +41,10 @@ export function ProgressView({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-100">
           <div className="space-y-1">
             <h1 className="font-display text-2xl font-semibold text-slate-900">
-              Pitch Score & Improvement Tracker
+              My Progress
             </h1>
             <p className="text-sm text-slate-600 max-w-2xl">
-              Every completed Guided Practice sequence is scored on pitch accuracy (closeness to 0¢) and steadiness while holding between the two horizontal lines.
+              Each lesson you finish gets a score out of 100, based on how close you were to each note and how steadily you held it. Higher is better.
             </p>
           </div>
 
@@ -88,10 +88,10 @@ export function ProgressView({
         {sessions.length === 0 ? (
           <div className="py-12 text-center space-y-4 max-w-md mx-auto">
             <h2 className="font-display text-xl font-semibold text-slate-900">
-              No practice sessions recorded yet
+              Nothing here yet
             </h2>
             <p className="text-sm text-slate-600">
-              Complete an exercise like <strong>Sa – Re – Ga – Ma</strong> in Guided Practice to see your accuracy score, vocal stability rating, per-Swara breakdown, and improvement curve over time.
+              Finish your first lesson and your score will appear here. Over time you'll see a chart of how much you're improving, and which notes need a little more practice.
             </p>
             <button
               type="button"
@@ -99,7 +99,7 @@ export function ProgressView({
               className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors"
             >
               <Play className="w-4 h-4" aria-hidden="true" />
-              <span>Go to Guided Practice</span>
+              <span>Start a lesson</span>
             </button>
           </div>
         ) : (
@@ -150,7 +150,7 @@ export function ProgressView({
               </div>
 
               <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-xs text-slate-500">Avg. Pitch Stability</div>
+                <div className="text-xs text-slate-500">Average steadiness</div>
                 <div className="mt-1 flex items-baseline gap-1">
                   <span className="font-mono tabular-nums text-2xl font-semibold text-slate-900">
                     {analytics.avgStability}%
@@ -355,10 +355,10 @@ export function ProgressView({
                   <thead>
                     <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
                       <th className="py-2.5 pr-4">Date</th>
-                      <th className="py-2.5 px-3">Sequence</th>
+                      <th className="py-2.5 px-3">Lesson</th>
                       <th className="py-2.5 px-3">Scale (Sa)</th>
                       <th className="py-2.5 px-3 text-right">Avg. Error</th>
-                      <th className="py-2.5 px-3 text-right">Stability</th>
+                      <th className="py-2.5 px-3 text-right">Steadiness</th>
                       <th className="py-2.5 pl-3 text-right">Score</th>
                     </tr>
                   </thead>
