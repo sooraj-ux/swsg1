@@ -264,6 +264,13 @@ export function GuidedPracticeView({
     scoreTips.push('You take a moment to find each note. Try hearing it in your head before you start singing.');
   }
 
+  // The weakest note (only worth pointing out when it clearly needs work).
+  const weakestStat =
+    completedStats.length > 1
+      ? completedStats.reduce((worst, st) => (st.overallScore < worst.overallScore ? st : worst))
+      : null;
+  const showWeakest = weakestStat !== null && weakestStat.overallScore < 80;
+
   const secondaryBtn =
     'inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap';
 
@@ -614,6 +621,52 @@ export function GuidedPracticeView({
               </div>
             </div>
 
+            {completedStats.length > 0 && (
+              <details className="group">
+                <summary className="cursor-pointer list-none flex items-center justify-between text-sm font-semibold text-slate-800">
+                  Note by note
+                  <span className="text-xs font-normal text-slate-500 group-open:hidden">Show</span>
+                  <span className="text-xs font-normal text-slate-500 hidden group-open:inline">Hide</span>
+                </summary>
+                <ul className="mt-2 divide-y divide-slate-100">
+                  {completedStats.map((st) => (
+                    <li key={st.stepIndex} className="flex items-center gap-3 py-1.5">
+                      <span className="w-9 font-display font-semibold text-slate-900">{st.swaraLabel}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              st.overallScore >= 85
+                                ? 'bg-emerald-500'
+                                : st.overallScore >= 65
+                                  ? 'bg-saffron-400'
+                                  : 'bg-rose-400'
+                            }`}
+                            style={{ width: `${Math.max(4, st.overallScore)}%` }}
+                          />
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{noteFeedback(st, toleranceCents)}</div>
+                      </div>
+                      <span className="w-8 text-right text-sm tabular-nums text-slate-700">{st.overallScore}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+
+            {showWeakest && weakestStat && (
+              <button
+                type="button"
+                onClick={() => onSelectStep(weakestStat.stepIndex)}
+                className="w-full text-left rounded-xl border border-saffron-300 bg-saffron-300/15 px-3 py-2 text-sm text-slate-800 hover:bg-saffron-300/30"
+              >
+                <span className="font-semibold">Practise {weakestStat.swaraLabel} again</span>
+                <span className="block text-xs text-slate-600">
+                  Your lowest note this time ({weakestStat.overallScore}). Restarts the lesson from this note.
+                </span>
+              </button>
+            )}
+
             {scoreTips.length > 0 && (
               <ul className="space-y-1 text-sm text-slate-700">
                 {scoreTips.map((tip) => (
@@ -856,4 +909,20 @@ export function GuidedPracticeView({
       </aside>
     </div>
   );
+}
+
+/** A few plain words about one note: what went well or what to fix first. */
+function noteFeedback(st: CompletedNoteStat, toleranceCents: number): string {
+  const parts: string[] = [];
+  const off = Math.round(st.meanSignedCents);
+  if (Math.abs(off) >= Math.max(8, toleranceCents * 0.4)) {
+    parts.push(off < 0 ? `a bit low (${off}¢)` : `a bit high (+${off}¢)`);
+  }
+  if (st.stabilityScore < 70) parts.push('wobbly');
+  if (st.driftCentsPerSec !== null && st.driftCentsPerSec <= -6) parts.push('sinking');
+  if (st.driftCentsPerSec !== null && st.driftCentsPerSec >= 6) parts.push('creeping up');
+  if (st.settlingMs !== null && st.settlingMs > 700) parts.push('slow to find');
+  if (st.timeInBandPct < 60) parts.push(`on the note ${st.timeInBandPct}% of the time`);
+  if (parts.length === 0) return st.overallScore >= 85 ? 'Spot on' : 'Good';
+  return parts.slice(0, 2).join(', ');
 }
