@@ -15,6 +15,7 @@ No install, no account and no server. Everything (pitch detection, synthesis, sc
 - **Find your Sa.** Hum for 2 seconds and the app picks the tonic (shruti) that suits your vocal range.
 - **Tanpura drone.** A synthesised Sa/Pa drone to anchor your ear.
 - **Free Sing mode.** Shows which swara you're on, live, with a target that can follow your voice.
+- **Hear your attempt.** Each lesson is recorded (in memory only, never uploaded) and played back with your whole pitch line drawn against the target notes.
 - **Progress tracking.** Scores, an improvement chart and a per-swara breakdown, stored in `localStorage`.
 - **Beginner friendly.** A first-run walkthrough, plain-language coaching ("a little higher ↑"), and explanations for every music term.
 

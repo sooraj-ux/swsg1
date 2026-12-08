@@ -129,3 +129,23 @@ export interface PracticeSessionRecord {
 }
 
 export type AppView = 'practice' | 'lab' | 'progress' | 'guide' | 'engine';
+
+/** One frame of a recorded lesson attempt, for drawing it during playback. */
+export interface TakeTracePoint {
+  /** ms since the take started (paused time not counted, matching the audio). */
+  t: number;
+  /** The singer's pitch in semitones from Sa; null when silent. */
+  voice: number | null;
+  /** The target swara in semitones from Sa. */
+  target: number;
+  inTune: boolean;
+}
+
+/** The latest lesson attempt: audio (if the browser could record) plus the pitch trace. */
+export interface RecordedTake {
+  audioUrl: string | null;
+  durationMs: number;
+  trace: TakeTracePoint[];
+  toleranceCents: number;
+  exerciseTitle: string;
+}
