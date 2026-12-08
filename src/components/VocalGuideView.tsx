@@ -14,7 +14,7 @@ interface VocalGuideViewProps {
 const BASICS = [
   {
     q: 'What are swaras?',
-    a: 'Swaras are the seven notes of Indian music: Sa, Re, Ga, Ma, Pa, Dha, Ni. They are just like Do, Re, Mi, Fa, So, La, Ti in Western music. After Ni comes Sa again, one step higher.',
+    a: 'Swaras are the seven notes of Carnatic music: Sa, Ri, Ga, Ma, Pa, Da, Ni. They are like Do, Re, Mi, Fa, So, La, Ti in Western music. After Ni comes Sa again, one step higher (upper Sa). SwaraLine starts with raga Mayamalavagowla, the scale every Carnatic beginner learns first.',
   },
   {
     q: 'What is Sa?',
@@ -35,7 +35,7 @@ const HIGH_PITCH_TECHNIQUES = [
     number: '01',
     title: 'Drop Your Jaw Vertically (Do Not Smile Wide)',
     doCue:
-      'Let your lower jaw hang down loosely — roughly two fingers of vertical space on upper notes like Pa, Dha, Ni, and Ṡa.',
+      'Let your lower jaw hang down loosely — roughly two fingers of vertical space on upper notes like Pa, Da, Ni, and upper Ṡa.',
     avoidCue:
       'Pulling the corners of your mouth wide horizontally tightens the throat and makes high notes sound strained or flat.',
   },
@@ -154,7 +154,7 @@ export function VocalGuideView({
                     : 'bg-white border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                <span className="font-display text-2xl text-blue-700 leading-none">{swara.devanagari}</span>
+                <span className="font-display text-2xl text-blue-700 leading-none">{swara.swarasthana}</span>
                 <span className="text-sm font-semibold text-slate-900 mt-1">{swara.label}</span>
               </button>
             ))}

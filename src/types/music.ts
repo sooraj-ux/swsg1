@@ -1,9 +1,10 @@
-export type SwaraId = 'Sa' | 'Re' | 'Ga' | 'Ma' | 'Pa' | 'Dha' | 'Ni' | 'SaHigh';
+export type SwaraId = 'Sa' | 'Ri' | 'Ga' | 'Ma' | 'Pa' | 'Da' | 'Ni' | 'SaHigh';
 
 export interface SwaraDefinition {
   id: SwaraId;
   label: string;
-  devanagari: string;
+  /** Carnatic swarasthana symbol, e.g. R₁, G₃. */
+  swarasthana: string;
   fullName: string;
   semitonesFromSa: number;
   justRatio: number;
@@ -14,7 +15,8 @@ export interface SwaraDefinition {
 export interface SwaraNote {
   id: SwaraId;
   label: string;
-  devanagari: string;
+  /** Carnatic swarasthana symbol, e.g. R₁, G₃. */
+  swarasthana: string;
   fullName: string;
   semitonesFromSa: number;
   frequency: number;

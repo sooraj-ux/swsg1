@@ -256,7 +256,7 @@ export function GuidedPracticeView({
               <h1 className="font-display text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-none">
                 {targetSwara.label}
                 <span className="ml-3 text-3xl sm:text-4xl font-normal text-blue-700">
-                  {targetSwara.devanagari}
+                  {targetSwara.swarasthana}
                 </span>
               </h1>
             </div>
@@ -486,7 +486,7 @@ export function GuidedPracticeView({
                   >
                     <span className="font-display text-base font-semibold leading-tight">{note.label}</span>
                     <span className="text-[11px] text-slate-500 mt-0.5">
-                      {completedStat ? `${completedStat.overallScore} pts` : note.devanagari}
+                      {completedStat ? `${completedStat.overallScore} pts` : note.swarasthana}
                     </span>
                     {completedStat && (
                       <Check className="w-3.5 h-3.5 text-emerald-600 absolute top-1.5 right-1.5" aria-hidden="true" />

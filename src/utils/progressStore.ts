@@ -102,13 +102,28 @@ export function buildSessionRecord(
   };
 }
 
+/** Older saves used Hindustani names (Re, Dha); map them to Ri and Da. */
+const LEGACY_SWARA_NAMES: Record<string, string> = { Re: 'Ri', Dha: 'Da' };
+
+function migrateSwaraIds(record: PracticeSessionRecord): PracticeSessionRecord {
+  if (!Array.isArray(record.swaraScores)) return record;
+  return {
+    ...record,
+    swaraScores: record.swaraScores.map((item) => ({
+      ...item,
+      swaraId: (LEGACY_SWARA_NAMES[item.swaraId] ?? item.swaraId) as SwaraId,
+      swaraLabel: LEGACY_SWARA_NAMES[item.swaraLabel] ?? item.swaraLabel,
+    })),
+  };
+}
+
 export function loadProgressHistory(): PracticeSessionRecord[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed as PracticeSessionRecord[];
+    return (parsed as PracticeSessionRecord[]).map(migrateSwaraIds);
   } catch {
     return [];
   }
@@ -139,7 +154,7 @@ export function clearProgressHistory(): PracticeSessionRecord[] {
 export interface SwaraMasterySummary {
   swaraId: SwaraId;
   label: string;
-  devanagari: string;
+  swarasthana: string;
   attempts: number;
   avgScore: number | null;
   avgCents: number | null;
@@ -218,7 +233,7 @@ export function computeProgressAnalytics(
     return {
       swaraId: def.id,
       label: def.label,
-      devanagari: def.devanagari,
+      swarasthana: def.swarasthana,
       attempts: b?.count ?? 0,
       avgScore: b ? Math.round(b.scoreSum / b.count) : null,
       avgCents: b ? Math.round(b.centsSum / b.count) : null,
