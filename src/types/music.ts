@@ -91,6 +91,14 @@ export interface CompletedNoteStat {
   stabilityScore: number; // 0-100 steadiness while holding
   accuracyScore: number; // 0-100 closeness to exact center
   overallScore: number; // 0-100 combined score
+  /** Negative = sang flat (low), positive = sharp (high), in cents. */
+  meanSignedCents: number;
+  /** % of the hold spent inside the tolerance band. */
+  timeInBandPct: number;
+  /** ms from first sound to locking into the band; null if it never locked. */
+  settlingMs: number | null;
+  /** Slow sag/climb over the hold, cents per second; null if too short. */
+  driftCentsPerSec: number | null;
   completedAt: number;
 }
 
@@ -107,6 +115,11 @@ export interface PracticeSessionRecord {
   avgAbsCents: number;
   notesCompleted: number;
   totalNotes: number;
+  // Added with the fuller scoring (Dec 2026); missing on older records.
+  timeInBandPct?: number;
+  meanSignedCents?: number;
+  settlingMs?: number | null;
+  driftCentsPerSec?: number | null;
   swaraScores: Array<{
     swaraId: SwaraId;
     swaraLabel: string;
