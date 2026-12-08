@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Play, Trash2 } from 'lucide-react';
+import { ChangeEvent, useRef, useState } from 'react';
+import { ArrowDownRight, ArrowUpRight, Download, Play, Trash2, Upload } from 'lucide-react';
 import { PracticeSessionRecord, SwaraId } from '../types/music';
 import { computeProgressAnalytics } from '../utils/progressStore';
 
@@ -8,6 +8,9 @@ interface ProgressViewProps {
   onClearHistory: () => void;
   onStartPractice: () => void;
   onPracticeSwaraInLab: (swaraId: SwaraId) => void;
+  onExportBackup: () => void;
+  /** Loads a backup file; resolves to a message to show the learner. */
+  onImportBackup: (fileText: string) => Promise<{ ok: boolean; message: string }>;
 }
 
 function formatSessionDate(ts: number): string {
@@ -28,8 +31,23 @@ export function ProgressView({
   onClearHistory,
   onStartPractice,
   onPracticeSwaraInLab,
+  onExportBackup,
+  onImportBackup,
 }: ProgressViewProps) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const [backupNote, setBackupNote] = useState<{ ok: boolean; message: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChosen = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setBackupNote(await onImportBackup(await file.text()));
+    } catch {
+      setBackupNote({ ok: false, message: "That file couldn't be read." });
+    }
+  };
   const analytics = computeProgressAnalytics(sessions);
 
   // Chronological order (oldest -> newest) for trend chart, up to last 16 sessions
@@ -390,6 +408,51 @@ export function ProgressView({
               </div>
             </div>
           </>
+        )}
+      </div>
+
+      {/* Backup: move progress between devices */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-3">
+        <div className="space-y-1">
+          <h2 className="font-display text-lg font-semibold text-slate-900">Move to another device</h2>
+          <p className="text-sm text-slate-600">
+            Your progress is saved only in this browser. To continue on your phone or laptop, save a
+            backup file here, send it to yourself (email, WhatsApp, Drive…), then load it on the other
+            device. Loading adds the lessons to what&apos;s already there; nothing is deleted.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onExportBackup}
+            disabled={sessions.length === 0}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-full bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Download className="w-4 h-4" aria-hidden="true" />
+            Save backup file
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+          >
+            <Upload className="w-4 h-4" aria-hidden="true" />
+            Load backup file
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleFileChosen}
+            className="hidden"
+            aria-hidden="true"
+            tabIndex={-1}
+          />
+        </div>
+        {backupNote && (
+          <p role="status" className={`text-sm ${backupNote.ok ? 'text-emerald-700' : 'text-red-700'}`}>
+            {backupNote.message}
+          </p>
         )}
       </div>
     </div>
