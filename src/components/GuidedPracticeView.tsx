@@ -15,8 +15,6 @@ import {
 } from 'lucide-react';
 import {
   PRACTICE_EXERCISES,
-  SHRUTI_OPTIONS,
-  SHRUTI_SHORT_LABELS,
   TOLERANCE_PRESETS,
   difficultyLabel,
   getSwaraById,
@@ -35,12 +33,15 @@ import {
 } from '../types/music';
 import { InfoTip } from './InfoTip';
 import { PitchCanvas } from './PitchCanvas';
+import { ShrutiPicker } from './ShrutiPicker';
 import { WaveformStrip } from './WaveformStrip';
 
 interface GuidedPracticeViewProps {
   scale: SwaraNote[];
   shruti: ShrutiOption;
   onChangeShruti: (shruti: ShrutiOption) => void;
+  /** Plays a frequency, used to let the learner hear the Sa they pick. */
+  onPreviewSa?: (frequency: number) => void;
   onMatchVoiceToSa: () => void;
   tuning: TuningSystem;
   onChangeTuning: (tuning: TuningSystem) => void;
@@ -92,6 +93,7 @@ export function GuidedPracticeView({
   scale,
   shruti,
   onChangeShruti,
+  onPreviewSa,
   onMatchVoiceToSa,
   tuning,
   onChangeTuning,
@@ -639,27 +641,7 @@ export function GuidedPracticeView({
                 Find it for me
               </button>
             </div>
-            <div className="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-4 gap-1.5">
-              {SHRUTI_OPTIONS.map((opt) => {
-                const active = opt.id === shruti.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => onChangeShruti(opt)}
-                    className={`py-1.5 px-1 rounded-lg border text-center transition-colors ${
-                      active
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span className="block text-xs font-medium">{SHRUTI_SHORT_LABELS[opt.id] ?? opt.label}</span>
-                    <span className={`block text-[10px] ${active ? 'text-slate-300' : 'text-slate-400'}`}>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-xs text-slate-500">Now: {shruti.vocalRangeHint}</p>
+            <ShrutiPicker shruti={shruti} onChange={onChangeShruti} onPreview={onPreviewSa} />
           </div>
 
           {/* Difficulty */}
