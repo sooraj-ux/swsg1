@@ -45,6 +45,8 @@ import {
 import {
   buildSessionRecord,
   clearProgressHistory,
+  downloadProgressBackup,
+  importProgressBackup,
   loadProgressHistory,
   saveSessionRecord,
 } from './utils/progressStore';
@@ -740,6 +742,30 @@ export default function App() {
     [phase, clearPendingTransitions]
   );
 
+  const handleExportBackup = useCallback(() => {
+    downloadProgressBackup(sessionHistory, shruti.id);
+  }, [sessionHistory, shruti.id]);
+
+  const handleImportBackup = useCallback(async (fileText: string) => {
+    try {
+      const result = importProgressBackup(fileText);
+      setSessionHistory(result.sessions);
+      const savedSa = SHRUTI_OPTIONS.find((o) => o.id === result.shrutiId);
+      if (savedSa) setShruti(savedSa);
+      const lessons = result.added === 1 ? '1 lesson' : `${result.added} lessons`;
+      const saNote = savedSa ? ` Your Sa is set to ${savedSa.label}.` : '';
+      return {
+        ok: true,
+        message:
+          result.added > 0
+            ? `Loaded ${lessons} from the backup.${saNote}`
+            : `Everything in that backup was already here.${saNote}`,
+      };
+    } catch (err) {
+      return { ok: false, message: err instanceof Error ? err.message : "That file couldn't be loaded." };
+    }
+  }, []);
+
   const handleClearHistory = useCallback(() => {
     setSessionHistory(clearProgressHistory());
   }, []);
@@ -912,6 +938,8 @@ export default function App() {
           <ProgressView
             sessions={sessionHistory}
             onClearHistory={handleClearHistory}
+            onExportBackup={handleExportBackup}
+            onImportBackup={handleImportBackup}
             onStartPractice={() => handleSelectView('practice')}
             onPracticeSwaraInLab={handlePracticeSwaraInLab}
           />

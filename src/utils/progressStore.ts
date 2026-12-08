@@ -214,3 +214,95 @@ export function computeProgressAnalytics(
     swaraMastery,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Backup files: move progress between devices (phone <-> laptop)
+// ---------------------------------------------------------------------------
+
+interface ProgressBackupFile {
+  app: 'swaraline';
+  version: 1;
+  exportedAt: number;
+  /** The Sa the learner had chosen, e.g. "D3". */
+  shrutiId: string | null;
+  sessions: PracticeSessionRecord[];
+}
+
+function isSessionRecord(x: unknown): x is PracticeSessionRecord {
+  if (!x || typeof x !== 'object') return false;
+  const r = x as Record<string, unknown>;
+  return (
+    typeof r.id === 'string' &&
+    typeof r.timestamp === 'number' &&
+    typeof r.overallScore === 'number' &&
+    Array.isArray(r.swaraScores)
+  );
+}
+
+/** Downloads all saved lessons (and the chosen Sa) as a small JSON file. */
+export function downloadProgressBackup(
+  sessions: PracticeSessionRecord[],
+  shrutiId: string | null
+): void {
+  const backup: ProgressBackupFile = {
+    app: 'swaraline',
+    version: 1,
+    exportedAt: Date.now(),
+    shrutiId,
+    sessions,
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const date = new Date().toISOString().slice(0, 10);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `swaraline-progress-${date}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+export interface BackupImportResult {
+  sessions: PracticeSessionRecord[];
+  added: number;
+  shrutiId: string | null;
+}
+
+/**
+ * Reads a backup file and merges it with what's already saved on this
+ * device. Lessons already present are skipped, so loading twice is harmless.
+ * Throws an Error with a plain-language message if the file isn't a backup.
+ */
+export function importProgressBackup(fileText: string): BackupImportResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fileText);
+  } catch {
+    throw new Error("That file couldn't be read. Choose a SwaraLine backup file (.json).");
+  }
+  const file = parsed as Partial<ProgressBackupFile>;
+  if (!file || file.app !== 'swaraline' || !Array.isArray(file.sessions)) {
+    throw new Error("That doesn't look like a SwaraLine backup file.");
+  }
+
+  const incoming = file.sessions.filter(isSessionRecord).map(migrateSwaraIds);
+  const existing = loadProgressHistory();
+  const known = new Set(existing.map((s) => s.id));
+  const fresh = incoming.filter((s) => !known.has(s.id));
+  const merged = [...existing, ...fresh]
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .slice(0, MAX_SAVED_SESSIONS);
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  } catch {
+    throw new Error("Couldn't save on this device. Storage may be full or turned off.");
+  }
+
+  return {
+    sessions: merged,
+    added: fresh.length,
+    shrutiId: typeof file.shrutiId === 'string' ? file.shrutiId : null,
+  };
+}
