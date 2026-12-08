@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DspTelemetry, WebAudioPitchTracker } from './audio/pitchDetector';
 import { SoundEngine } from './audio/soundEngine';
+import { TakeRecorder } from './audio/takeRecorder';
 import { AudioEngineView } from './components/AudioEngineView';
 import { FreePitchLabView } from './components/FreePitchLabView';
 import { GuidedPracticeView } from './components/GuidedPracticeView';
@@ -33,6 +34,8 @@ import {
   PracticeExercise,
   PracticePhase,
   PracticeSessionRecord,
+  RecordedTake,
+  TakeTracePoint,
   ShrutiOption,
   SwaraId,
   SwaraNote,
@@ -145,6 +148,14 @@ export default function App() {
 
   completedStatsRef.current = completedStats;
 
+  // Recording of the current lesson attempt ("take") for playback afterwards
+  const takeRecorderRef = useRef<TakeRecorder | null>(null);
+  const takeActiveRef = useRef(false);
+  const takePausedRef = useRef(false);
+  const takeElapsedMsRef = useRef(0);
+  const takeTraceRef = useRef<TakeTracePoint[]>([]);
+  const [lastTake, setLastTake] = useState<RecordedTake | null>(null);
+
   // Derived Sargam scale & active targets
   const scale = useMemo(() => buildSargamScale(shruti, tuning), [shruti, tuning]);
   const toleranceCents = useMemo(
@@ -203,6 +214,58 @@ export default function App() {
     };
   }, []);
 
+  // Start, pause, resume and finish the take along with the lesson.
+  useEffect(() => {
+    const running =
+      activeView === 'practice' &&
+      (phase === 'listening' || phase === 'singing' || phase === 'note_complete');
+
+    if (running) {
+      if (!takeActiveRef.current) {
+        takeActiveRef.current = true;
+        takePausedRef.current = false;
+        takeTraceRef.current = [];
+        takeElapsedMsRef.current = 0;
+        const stream = trackerRef.current?.getRecordingStream() ?? null;
+        if (stream && TakeRecorder.isSupported()) {
+          takeRecorderRef.current ??= new TakeRecorder();
+          takeRecorderRef.current.start(stream);
+        }
+      } else if (takePausedRef.current) {
+        takePausedRef.current = false;
+        takeRecorderRef.current?.resume();
+      }
+      return;
+    }
+
+    if (!takeActiveRef.current) return;
+
+    if (phase === 'exercise_complete') {
+      takeActiveRef.current = false;
+      const trace = takeTraceRef.current;
+      const durationMs = takeElapsedMsRef.current;
+      const title = exercise.title;
+      const tol = toleranceCents;
+      takeTraceRef.current = [];
+      const recorder = takeRecorderRef.current;
+      void (recorder?.isActive ? recorder.stop() : Promise.resolve(null)).then((blob) => {
+        setLastTake((prev) => {
+          if (prev?.audioUrl) URL.revokeObjectURL(prev.audioUrl);
+          return {
+            audioUrl: blob ? URL.createObjectURL(blob) : null,
+            durationMs,
+            trace,
+            toleranceCents: tol,
+            exerciseTitle: title,
+          };
+        });
+      });
+    } else if (!takePausedRef.current) {
+      takePausedRef.current = true;
+      takeRecorderRef.current?.pause();
+    }
+  }, [phase, activeView, exercise.title, toleranceCents]);
+
   // Remember the chosen Sa for the next visit
   useEffect(() => {
     saveShruti(shruti);
@@ -229,6 +292,14 @@ export default function App() {
     holdProgressRef.current = 0;
     noteFramesRef.current = [];
     setHoldSecondsElapsed(0);
+  }, []);
+
+  const discardTake = useCallback(() => {
+    takeRecorderRef.current?.discard();
+    takeActiveRef.current = false;
+    takePausedRef.current = false;
+    takeTraceRef.current = [];
+    takeElapsedMsRef.current = 0;
   }, []);
 
   const enableMicrophone = useCallback(async (): Promise<boolean> => {
@@ -480,6 +551,18 @@ export default function App() {
         }
       }
 
+      if (curView === 'practice' && takeActiveRef.current && !takePausedRef.current) {
+        takeElapsedMsRef.current += dtSec * 1000;
+        if (takeTraceRef.current.length < 30000) {
+          takeTraceRef.current.push({
+            t: takeElapsedMsRef.current,
+            voice: suppressForReference ? null : semitonesFromSa,
+            target: curPracticeTarget.semitonesFromSa,
+            inTune: !suppressForReference && isInTune,
+          });
+        }
+      }
+
       if (curView === 'practice' && curPhase === 'singing') {
         if (centsDiff !== null) {
           noteFramesRef.current.push({ t: now, cents: centsDiff });
@@ -586,16 +669,18 @@ export default function App() {
   }, [stepIndex, exercise, scale, playStepReferenceAndListen]);
 
   const handleResetExercise = useCallback(() => {
+    discardTake();
     clearPendingTransitions();
     resetHoldTracker();
     historyRef.current = [];
     setCompletedStats([]);
     setStepIndex(0);
     setPhase('idle');
-  }, [clearPendingTransitions, resetHoldTracker]);
+  }, [clearPendingTransitions, resetHoldTracker, discardTake]);
 
   const handleSelectExercise = useCallback(
     (nextEx: PracticeExercise) => {
+      discardTake();
       clearPendingTransitions();
       resetHoldTracker();
       historyRef.current = [];
@@ -604,7 +689,7 @@ export default function App() {
       setCompletedStats([]);
       setPhase('idle');
     },
-    [clearPendingTransitions, resetHoldTracker]
+    [clearPendingTransitions, resetHoldTracker, discardTake]
   );
 
   const handleNextExercise = useCallback(() => {
@@ -748,6 +833,7 @@ export default function App() {
             shruti={shruti}
             onChangeShruti={setShruti}
             onPreviewSa={handlePlayFrequency}
+            lastTake={lastTake}
             onMatchVoiceToSa={handleMatchVoiceToSa}
             tuning={tuning}
             onChangeTuning={setTuning}

@@ -119,6 +119,8 @@ export class WebAudioPitchTracker {
   private micSource: MediaStreamAudioSourceNode | null = null;
   private highPass: BiquadFilterNode | null = null;
   private lowPass: BiquadFilterNode | null = null;
+  // Unfiltered copy of the current input (mic or demo voice) for recording takes
+  private recordDest: MediaStreamAudioDestinationNode | null = null;
 
   // Optional virtual voice oscillator routed into the same AnalyserNode
   private virtualOsc: OscillatorNode | null = null;
@@ -157,6 +159,9 @@ export class WebAudioPitchTracker {
       this.analyser.smoothingTimeConstant = 0.1;
       this.timeDomainBuffer = new Float32Array(this.analyser.fftSize);
       this.frequencyBinBuffer = new Uint8Array(this.analyser.frequencyBinCount);
+    }
+    if (!this.recordDest && typeof this.audioCtx.createMediaStreamDestination === 'function') {
+      this.recordDest = this.audioCtx.createMediaStreamDestination();
     }
     return this.audioCtx;
   }
@@ -197,6 +202,7 @@ export class WebAudioPitchTracker {
     this.lowPass.type = 'lowpass';
     this.lowPass.frequency.value = 1450;
 
+    if (this.recordDest) this.micSource.connect(this.recordDest);
     this.micSource.connect(this.highPass);
     this.highPass.connect(this.lowPass);
     this.lowPass.connect(this.analyser!);
@@ -254,6 +260,7 @@ export class WebAudioPitchTracker {
 
       this.virtualOsc.connect(this.virtualGain);
       this.virtualGain.connect(this.analyser!);
+      if (this.recordDest) this.virtualGain.connect(this.recordDest);
       this.virtualGain.connect(this.virtualMonitorGain);
       this.virtualMonitorGain.connect(ctx.destination);
 
@@ -293,6 +300,12 @@ export class WebAudioPitchTracker {
       this.sourceMode = 'idle';
       this.resetSmoothing();
     }
+  }
+
+  /** A live stream of whatever the tracker is hearing, for MediaRecorder; null if unsupported. */
+  getRecordingStream(): MediaStream | null {
+    this.ensureContext();
+    return this.recordDest?.stream ?? null;
   }
 
   stopAll(): void {

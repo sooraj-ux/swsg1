@@ -26,6 +26,7 @@ import {
   PitchReading,
   PracticeExercise,
   PracticePhase,
+  RecordedTake,
   ShrutiOption,
   SwaraNote,
   TolerancePresetId,
@@ -34,6 +35,7 @@ import {
 import { InfoTip } from './InfoTip';
 import { PitchCanvas } from './PitchCanvas';
 import { ShrutiPicker } from './ShrutiPicker';
+import { TakePlayback } from './TakePlayback';
 import { WaveformStrip } from './WaveformStrip';
 
 interface GuidedPracticeViewProps {
@@ -42,6 +44,8 @@ interface GuidedPracticeViewProps {
   onChangeShruti: (shruti: ShrutiOption) => void;
   /** Plays a frequency, used to let the learner hear the Sa they pick. */
   onPreviewSa?: (frequency: number) => void;
+  /** The latest recorded lesson attempt, shown on the results card. */
+  lastTake: RecordedTake | null;
   onMatchVoiceToSa: () => void;
   tuning: TuningSystem;
   onChangeTuning: (tuning: TuningSystem) => void;
@@ -94,6 +98,7 @@ export function GuidedPracticeView({
   shruti,
   onChangeShruti,
   onPreviewSa,
+  lastTake,
   onMatchVoiceToSa,
   tuning,
   onChangeTuning,
@@ -620,6 +625,12 @@ export function GuidedPracticeView({
                 </div>
               </div>
             </div>
+
+            {lastTake && lastTake.trace.length > 0 && (
+              <div className="pb-3 border-b border-slate-100">
+                <TakePlayback take={lastTake} scale={scale} />
+              </div>
+            )}
 
             {completedStats.length > 0 && (
               <details className="group">
