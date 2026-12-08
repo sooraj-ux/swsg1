@@ -239,6 +239,31 @@ export function GuidedPracticeView({
           ? 'Good work. Most of your notes were in tune.'
           : 'Nice start! It gets easier with practice. Try the Easy setting or sing this lesson again.';
 
+  const avgOf = (values: Array<number | null>): number | null => {
+    const known = values.filter((v): v is number => v !== null);
+    return known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : null;
+  };
+  const avgTimeInBand = avgOf(completedStats.map((s) => s.timeInBandPct));
+  const avgSettlingMs = avgOf(completedStats.map((s) => s.settlingMs));
+  const avgMeanSigned = avgOf(completedStats.map((s) => s.meanSignedCents));
+  const avgDrift = avgOf(completedStats.map((s) => s.driftCentsPerSec));
+
+  // One or two plain-language tips, picked from the pattern across all notes.
+  const scoreTips: string[] = [];
+  if (avgMeanSigned !== null && avgMeanSigned <= -8) {
+    scoreTips.push('You tend to sing a little low (flat). Aim slightly higher.');
+  } else if (avgMeanSigned !== null && avgMeanSigned >= 8) {
+    scoreTips.push('You tend to sing a little high (sharp). Aim slightly lower.');
+  }
+  if (avgDrift !== null && avgDrift <= -6) {
+    scoreTips.push('Your notes slowly sink while you hold them. Keep a steady flow of breath to the end.');
+  } else if (avgDrift !== null && avgDrift >= 6) {
+    scoreTips.push('Your notes slowly creep up while you hold them. Relax and keep the note where it started.');
+  }
+  if (avgSettlingMs !== null && avgSettlingMs > 700 && scoreTips.length < 2) {
+    scoreTips.push('You take a moment to find each note. Try hearing it in your head before you start singing.');
+  }
+
   const secondaryBtn =
     'inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap';
 
@@ -539,7 +564,7 @@ export function GuidedPracticeView({
                   <InfoTip term="Closeness (cents)">
                     How far you were from the exact note, on average. Notes are measured in
                     “cents”: 100 cents is the gap between two neighbouring piano keys. Under 15 is
-                    excellent, under 30 is good.
+                    excellent, under 25 is good.
                   </InfoTip>
                 </div>
                 <div className="font-display text-2xl font-semibold text-slate-900 mt-0.5">
@@ -560,6 +585,45 @@ export function GuidedPracticeView({
                 </div>
               </div>
             </div>
+
+            <div className="grid grid-cols-2 gap-3 pb-3 border-b border-slate-100">
+              <div>
+                <div className="flex items-center gap-1 text-xs text-slate-500">
+                  Time on the note
+                  <InfoTip term="Time on the note">
+                    How much of the time your voice stayed between the two lines, after the first
+                    moment of each note. 80% or more is very good.
+                  </InfoTip>
+                </div>
+                <div className="font-display text-2xl font-semibold text-slate-900 mt-0.5">
+                  {avgTimeInBand === null ? '–' : `${Math.round(avgTimeInBand)}%`}
+                </div>
+              </div>
+              <div>
+                <div className="flex items-center gap-1 text-xs text-slate-500">
+                  Finding the note
+                  <InfoTip term="Finding the note" align="right">
+                    How long it took, on average, from when you started singing until your voice
+                    settled on the note. Under half a second is quick.
+                  </InfoTip>
+                </div>
+                <div className="font-display text-2xl font-semibold text-slate-900 mt-0.5">
+                  {avgSettlingMs === null ? '–' : (avgSettlingMs / 1000).toFixed(1)}
+                  <span className="text-sm text-slate-400 font-normal"> sec</span>
+                </div>
+              </div>
+            </div>
+
+            {scoreTips.length > 0 && (
+              <ul className="space-y-1 text-sm text-slate-700">
+                {scoreTips.map((tip) => (
+                  <li key={tip} className="flex gap-2">
+                    <span aria-hidden="true" className="text-saffron-600">•</span>
+                    <span>{tip}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             <div className="flex flex-wrap items-center gap-2">
               <button

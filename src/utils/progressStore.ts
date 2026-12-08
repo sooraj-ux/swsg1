@@ -9,58 +9,6 @@ import {
 const STORAGE_KEY = 'swaraline_progress_v1';
 const MAX_SAVED_SESSIONS = 60;
 
-/**
- * Computes real per-note accuracy (closeness to 0¢) and stability (low wobble)
- * strictly from the cents samples captured while holding the note in tune.
- */
-export function calculateNoteScores(
-  signedCentsSamples: number[],
-  toleranceCents: number
-): {
-  avgAbsCents: number;
-  accuracyScore: number;
-  stabilityScore: number;
-  overallScore: number;
-} {
-  if (signedCentsSamples.length === 0) {
-    return {
-      avgAbsCents: 0,
-      accuracyScore: 100,
-      stabilityScore: 100,
-      overallScore: 100,
-    };
-  }
-
-  const n = signedCentsSamples.length;
-  const meanSigned = signedCentsSamples.reduce((a, b) => a + b, 0) / n;
-  const avgAbsCents =
-    signedCentsSamples.reduce((a, b) => a + Math.abs(b), 0) / n;
-
-  const variance =
-    signedCentsSamples.reduce((sum, v) => sum + (v - meanSigned) ** 2, 0) / n;
-  const stdDev = Math.sqrt(variance);
-
-  // Accuracy: 100 at 0¢ error, ~68 at full tolerance edge
-  const normalizedErr = avgAbsCents / Math.max(15, toleranceCents);
-  const accuracyScore = Math.round(
-    Math.max(45, Math.min(100, 100 - normalizedErr * 32))
-  );
-
-  // Stability: 100 at <= 2¢ wobble, decreases smoothly with pitch jitter
-  const stabilityScore = Math.round(
-    Math.max(45, Math.min(100, 100 - Math.max(0, stdDev - 2) * 2.1))
-  );
-
-  const overallScore = Math.round(accuracyScore * 0.65 + stabilityScore * 0.35);
-
-  return {
-    avgAbsCents,
-    accuracyScore,
-    stabilityScore,
-    overallScore,
-  };
-}
-
 export function buildSessionRecord(
   exercise: PracticeExercise,
   shrutiLabel: string,
@@ -79,6 +27,17 @@ export function buildSessionRecord(
   );
   const avgAbsCents =
     stats.reduce((s, item) => s + item.avgAbsCents, 0) / count;
+  const timeInBandPct = Math.round(
+    stats.reduce((s, item) => s + item.timeInBandPct, 0) / count
+  );
+  const meanSignedCents =
+    stats.reduce((s, item) => s + item.meanSignedCents, 0) / count;
+  const average = (values: Array<number | null>): number | null => {
+    const known = values.filter((v): v is number => v !== null);
+    return known.length > 0 ? known.reduce((a, b) => a + b, 0) / known.length : null;
+  };
+  const settlingMs = average(stats.map((item) => item.settlingMs));
+  const driftCentsPerSec = average(stats.map((item) => item.driftCentsPerSec));
 
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -93,6 +52,10 @@ export function buildSessionRecord(
     avgAbsCents,
     notesCompleted: stats.length,
     totalNotes: exercise.steps.length,
+    timeInBandPct,
+    meanSignedCents,
+    settlingMs: settlingMs === null ? null : Math.round(settlingMs),
+    driftCentsPerSec,
     swaraScores: stats.map((st) => ({
       swaraId: st.swaraId,
       swaraLabel: st.swaraLabel,

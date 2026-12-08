@@ -41,11 +41,11 @@ import {
 } from './types/music';
 import {
   buildSessionRecord,
-  calculateNoteScores,
   clearProgressHistory,
   loadProgressHistory,
   saveSessionRecord,
 } from './utils/progressStore';
+import { NoteFrame, analyzeNote } from './utils/noteScoring';
 
 const INITIAL_READING: PitchReading = {
   frequency: null,
@@ -137,7 +137,8 @@ export default function App() {
   const liveAlignmentRef = useRef<PitchAlignment>('silent');
   const holdProgressRef = useRef<number>(0);
   const holdElapsedRef = useRef<number>(0);
-  const noteSignedCentsRef = useRef<number[]>([]);
+  // Every voiced frame of the current note (in tune or not), for scoring
+  const noteFramesRef = useRef<NoteFrame[]>([]);
   const completedStatsRef = useRef<CompletedNoteStat[]>([]);
   const sessionTokenRef = useRef<number>(0);
   const advanceTimerRef = useRef<number | null>(null);
@@ -226,7 +227,7 @@ export default function App() {
   const resetHoldTracker = useCallback(() => {
     holdElapsedRef.current = 0;
     holdProgressRef.current = 0;
-    noteSignedCentsRef.current = [];
+    noteFramesRef.current = [];
     setHoldSecondsElapsed(0);
   }, []);
 
@@ -330,17 +331,20 @@ export default function App() {
     } = loopStateRef.current;
     const swara = getSwaraById(curScale, curEx.steps[curIdx]);
 
-    const { avgAbsCents, accuracyScore, stabilityScore, overallScore } =
-      calculateNoteScores(noteSignedCentsRef.current, curTolCents);
+    const analysis = analyzeNote(noteFramesRef.current, curTolCents);
 
     const newStat: CompletedNoteStat = {
       stepIndex: curIdx,
       swaraId: swara.id,
       swaraLabel: swara.label,
-      avgAbsCents,
-      accuracyScore,
-      stabilityScore,
-      overallScore,
+      avgAbsCents: analysis.avgAbsCents,
+      accuracyScore: analysis.accuracyScore,
+      stabilityScore: analysis.stabilityScore,
+      overallScore: analysis.overallScore,
+      meanSignedCents: analysis.meanSignedCents,
+      timeInBandPct: analysis.timeInBandPct,
+      settlingMs: analysis.settlingMs,
+      driftCentsPerSec: analysis.driftCentsPerSec,
       completedAt: Date.now(),
     };
 
@@ -477,9 +481,11 @@ export default function App() {
       }
 
       if (curView === 'practice' && curPhase === 'singing') {
+        if (centsDiff !== null) {
+          noteFramesRef.current.push({ t: now, cents: centsDiff });
+        }
         if (isInTune && centsDiff !== null) {
           holdElapsedRef.current += dtSec;
-          noteSignedCentsRef.current.push(centsDiff);
         } else {
           holdElapsedRef.current = Math.max(
             0,
