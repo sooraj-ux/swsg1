@@ -11,6 +11,9 @@ import { WelcomeFlow } from './components/WelcomeFlow';
 import {
   PRACTICE_EXERCISES,
   SHRUTI_OPTIONS,
+  DEFAULT_SHRUTI,
+  loadSavedShruti,
+  saveShruti,
   TOLERANCE_PRESETS,
   buildSargamScale,
   centsDifference,
@@ -87,8 +90,8 @@ export default function App() {
     }
   });
   const [autoStartLesson, setAutoStartLesson] = useState(false);
-  // Default to D3 (146.8 Hz) — comfortable center across male & female beginner ranges
-  const [shruti, setShruti] = useState<ShrutiOption>(SHRUTI_OPTIONS[2]);
+  // Restore the Sa from the last visit (defaults to D3, 146.8 Hz)
+  const [shruti, setShruti] = useState<ShrutiOption>(loadSavedShruti);
   const [tuning, setTuning] = useState<TuningSystem>('equal');
   const [toleranceId, setToleranceId] = useState<TolerancePresetId>('standard');
   const [holdDurationSec, setHoldDurationSec] = useState<number>(1.5);
@@ -103,7 +106,7 @@ export default function App() {
   const [micLoading, setMicLoading] = useState<boolean>(false);
   const [micError, setMicError] = useState<string | null>(null);
   const [virtualMode, setVirtualMode] = useState<boolean>(false);
-  const [virtualFreq, setVirtualFreq] = useState<number>(SHRUTI_OPTIONS[2].frequency);
+  const [virtualFreq, setVirtualFreq] = useState<number>(DEFAULT_SHRUTI.frequency);
   const [virtualSinging, setVirtualSinging] = useState<boolean>(false);
 
   // Guided Practice state
@@ -198,6 +201,11 @@ export default function App() {
       sound?.dispose();
     };
   }, []);
+
+  // Remember the chosen Sa for the next visit
+  useEffect(() => {
+    saveShruti(shruti);
+  }, [shruti]);
 
   // Keep Tanpura drone in sync with Shruti changes
   useEffect(() => {
@@ -733,6 +741,7 @@ export default function App() {
             scale={scale}
             shruti={shruti}
             onChangeShruti={setShruti}
+            onPreviewSa={handlePlayFrequency}
             onMatchVoiceToSa={handleMatchVoiceToSa}
             tuning={tuning}
             onChangeTuning={setTuning}

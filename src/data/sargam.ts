@@ -8,6 +8,8 @@ import {
   TuningSystem,
 } from '../types/music';
 
+const WESTERN_NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
 export const SWARA_DEFINITIONS: SwaraDefinition[] = [
   {
     id: 'Sa',
@@ -91,64 +93,94 @@ export const SWARA_DEFINITIONS: SwaraDefinition[] = [
   },
 ];
 
-export const SHRUTI_OPTIONS: ShrutiOption[] = [
-  {
-    id: 'A2',
-    label: 'A2',
-    westernNote: 'A2',
-    frequency: 110.0,
-    midiNote: 45,
-    vocalRangeHint: 'Very deep voice',
-  },
-  {
-    id: 'C3',
-    label: 'C3',
-    westernNote: 'C3',
-    frequency: 130.81,
-    midiNote: 48,
-    vocalRangeHint: 'Deep voice (many men)',
-  },
-  {
-    id: 'D3',
-    label: 'D3',
-    westernNote: 'D3',
-    frequency: 146.83,
-    midiNote: 50,
-    vocalRangeHint: 'Low-medium voice (most men)',
-  },
-  {
-    id: 'E3',
-    label: 'E3',
-    westernNote: 'E3',
-    frequency: 164.81,
-    midiNote: 52,
-    vocalRangeHint: 'Medium voice',
-  },
-  {
-    id: 'G3',
-    label: 'G3',
-    westernNote: 'G3',
-    frequency: 196.0,
-    midiNote: 55,
-    vocalRangeHint: 'Medium-high voice (many women)',
-  },
-  {
-    id: 'A3',
-    label: 'A3',
-    westernNote: 'A3',
-    frequency: 220.0,
-    midiNote: 57,
-    vocalRangeHint: 'High voice (most women)',
-  },
-  {
-    id: 'C4',
-    label: 'C4',
-    westernNote: 'C4',
-    frequency: 261.63,
-    midiNote: 60,
-    vocalRangeHint: 'Very high voice',
-  },
-];
+/** MIDI range offered for Sa: A2 (45) up to C4 (60), every semitone. */
+const SHRUTI_MIN_MIDI = 45;
+const SHRUTI_MAX_MIDI = 60;
+
+/** Carnatic "kattai" number for each pitch class (C = 1, C# = 1.5, D = 2 ...). */
+const KATTAI_BY_PITCH_CLASS = ['1', '1½', '2', '2½', '3', '4', '4½', '5', '5½', '6', '6½', '7'];
+
+function vocalRangeHintFor(midi: number): string {
+  if (midi <= 46) return 'Very deep voice';
+  if (midi <= 49) return 'Deep voice (many men)';
+  if (midi <= 52) return 'Low-medium voice (most men)';
+  if (midi <= 54) return 'Medium voice';
+  if (midi <= 56) return 'Medium-high voice (many women)';
+  if (midi <= 58) return 'High voice (most women)';
+  return 'Very high voice';
+}
+
+function shortLabelFor(midi: number): string {
+  if (midi <= 46) return 'Deepest';
+  if (midi <= 49) return 'Deep';
+  if (midi <= 52) return 'Low';
+  if (midi <= 54) return 'Medium';
+  if (midi <= 56) return 'Mid-high';
+  if (midi <= 58) return 'High';
+  return 'Highest';
+}
+
+function makeShruti(midi: number): ShrutiOption {
+  const name = midiToWesternName(midi);
+  return {
+    id: name,
+    label: name,
+    westernNote: name,
+    frequency: 440 * Math.pow(2, (midi - 69) / 12),
+    midiNote: midi,
+    vocalRangeHint: vocalRangeHintFor(midi),
+  };
+}
+
+/**
+ * Every semitone from A2 to C4, so the Sa can match any voice to within
+ * half a semitone (the old list had gaps of up to three semitones).
+ */
+export const SHRUTI_OPTIONS: ShrutiOption[] = Array.from(
+  { length: SHRUTI_MAX_MIDI - SHRUTI_MIN_MIDI + 1 },
+  (_, i) => makeShruti(SHRUTI_MIN_MIDI + i)
+);
+
+/** D3 (146.8 Hz): a comfortable starting point for most beginners. */
+export const DEFAULT_SHRUTI: ShrutiOption =
+  SHRUTI_OPTIONS.find((o) => o.id === 'D3') ?? SHRUTI_OPTIONS[0];
+
+/** Short plain-language word describing how deep or high a Sa is. */
+export function shrutiShortLabel(opt: ShrutiOption): string {
+  return shortLabelFor(opt.midiNote);
+}
+
+/** The Carnatic kattai number for a Sa, e.g. D -> "2", F# -> "4½". */
+export function shrutiKattai(opt: ShrutiOption): string {
+  return KATTAI_BY_PITCH_CLASS[((opt.midiNote % 12) + 12) % 12];
+}
+
+/** The Sa one semitone above (+1) or below (-1), or null at the ends of the range. */
+export function stepShruti(opt: ShrutiOption, direction: 1 | -1): ShrutiOption | null {
+  const idx = SHRUTI_OPTIONS.findIndex((o) => o.id === opt.id);
+  const next = SHRUTI_OPTIONS[idx + direction];
+  return next ?? null;
+}
+
+const SHRUTI_STORAGE_KEY = 'swaraline.shruti';
+
+/** The Sa saved from the last visit, or the default. */
+export function loadSavedShruti(): ShrutiOption {
+  try {
+    const id = window.localStorage.getItem(SHRUTI_STORAGE_KEY);
+    return SHRUTI_OPTIONS.find((o) => o.id === id) ?? DEFAULT_SHRUTI;
+  } catch {
+    return DEFAULT_SHRUTI;
+  }
+}
+
+export function saveShruti(opt: ShrutiOption): void {
+  try {
+    window.localStorage.setItem(SHRUTI_STORAGE_KEY, opt.id);
+  } catch {
+    // Storage can be unavailable (private mode); the choice just won't persist.
+  }
+}
 
 export const TOLERANCE_PRESETS: TolerancePreset[] = [
   {
@@ -234,19 +266,6 @@ export const PRACTICE_EXERCISES: PracticeExercise[] = [
 export function difficultyLabel(d: PracticeExercise['difficulty']): string {
   return d === 'Beginner' ? 'Easy' : d === 'Intermediate' ? 'Medium' : 'Breath control';
 }
-
-/** Short word for each Sa option button. */
-export const SHRUTI_SHORT_LABELS: Record<string, string> = {
-  A2: 'Deepest',
-  C3: 'Deep',
-  D3: 'Low',
-  E3: 'Medium',
-  G3: 'Mid-high',
-  A3: 'High',
-  C4: 'Highest',
-};
-
-const WESTERN_NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 export function midiToWesternName(midi: number): string {
   const rounded = Math.round(midi);
