@@ -31,10 +31,10 @@ export function SargamChartView({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-slate-100">
         <div className="space-y-1">
           <h1 className="font-display text-2xl font-semibold text-slate-900">
-            Sargam Frequency & Interval Reference
+            Swara Frequency & Interval Reference
           </h1>
           <p className="text-sm text-slate-600 max-w-2xl">
-            Every Shuddha Swara in Bilawal Thaat relative to your chosen root pitch (Sa). Click Hear Tone on any row to audition the exact reference frequency.
+            Every swara of raga Mayamalavagowla, measured from your chosen Sa. Tap Hear Tone on any row to hear its exact pitch.
           </p>
         </div>
 
@@ -114,7 +114,7 @@ export function SargamChartView({
                     <span className="font-display text-lg font-semibold text-slate-900">
                       {swara.label}
                     </span>
-                    <span className="ml-2 text-slate-400">{swara.devanagari}</span>
+                    <span className="ml-2 text-slate-400">{swara.swarasthana}</span>
                     {isSungNow && (
                       <span className="ml-2.5 text-xs font-medium text-emerald-700">
                         Singing now

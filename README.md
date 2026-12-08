@@ -1,6 +1,6 @@
 # SwaraLine
 
-**Sing a swara, see your pitch.** SwaraLine is a browser-based Sargam trainer for Indian classical singing. It plays a note, listens to you sing it back, and draws your voice as a live line against the target, so you can *see* whether you're too high, too low, or in tune.
+**Sing a swara, see your pitch.** SwaraLine is a browser-based swara trainer for Carnatic singing. It plays a note, listens to you sing it back, and draws your voice as a live line against the target, so you can *see* whether you're too high, too low, or in tune.
 
 **Live app:** https://sooraj-ux.github.io/swsg1/
 
@@ -10,7 +10,7 @@ No install, no account and no server. Everything (pitch detection, synthesis, sc
 
 ## Features
 
-- **Guided lessons (call and response).** Hear a swara, sing it back, and hold it inside the target band to move on. Five lessons run from *Sa Re Ga Ma* to full Aaroh–Avroh and Alankar patterns.
+- **Guided lessons (call and response).** Hear a swara, sing it back, and hold it inside the target band to move on. Five lessons run from *Sa Ri Ga Ma* to sarali varisai 1 and 2 and steady holds on Sa and Pa.
 - **Real-time pitch visualisation.** A canvas plots your voice over the last 6 seconds, colour-coded as in tune, sharp or flat, with a hold-progress bar.
 - **Find your Sa.** Hum for 2 seconds and the app picks the tonic (shruti) that suits your vocal range.
 - **Tanpura drone.** A synthesised Sa/Pa drone to anchor your ear.
@@ -43,7 +43,8 @@ The fundamental frequency is estimated with **YIN** (de Cheveigné & Kawahara, 2
 - **Cents:** `1200 · log₂(f / f_target)`. 100 cents is one semitone.
 - **Scale construction.** All swaras are derived from the chosen Sa in one of two tunings:
   - **Equal temperament (12-TET):** `Sa · 2^(n/12)`
-  - **Just intonation:** Re 9/8, Ga 5/4, Ma 4/3, Pa 3/2, Dha 5/3, Ni 15/8, Ṡa 2/1
+  - **Just intonation:** Ri₁ 16/15, Ga₃ 5/4, Ma₁ 4/3, Pa 3/2, Da₁ 8/5, Ni₃ 15/8, Ṡa 2/1
+- **Raga.** Swaras follow raga Mayamalavagowla (Sa R₁ G₃ M₁ Pa D₁ N₃), the first raga in the Carnatic curriculum.
 - **In-tune test.** `|cents| ≤ tolerance`, where the tolerance is ±40¢ (Easy), ±25¢ (Medium) or ±15¢ (Hard).
 - **Octave-mismatch detection.** If the singer is within 85¢ of the target at half or double its frequency, the app recognises "right note, wrong octave" and suggests refitting Sa instead of marking the note as wrong.
 - **Auto-Sa.** A hum held steady (within ±60¢) for 1.5 s is reduced to its median frequency and snapped to the nearest shruti option.

@@ -312,7 +312,7 @@ export function ProgressView({
                         <span className="font-display text-base font-semibold text-slate-900">
                           {item.label}
                         </span>
-                        <span className="text-xs text-slate-400">{item.devanagari}</span>
+                        <span className="text-xs text-slate-400">{item.swarasthana}</span>
                       </div>
 
                       <div className="font-mono tabular-nums text-lg font-semibold text-slate-900">

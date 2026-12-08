@@ -32,16 +32,17 @@ export function getPlotGutters(cssWidth: number): { leftGutter: number; rightMar
 const TOP_PAD = 28;
 const BOTTOM_PAD = 34;
 
-// Subtle extra octave markers when a singer's voice dips below Sa or rises above Taar Sa
+// Subtle extra octave markers (Mayamalavagowla) when a singer's voice dips
+// below Sa (mandra sthayi) or rises above upper Sa (tara sthayi)
 const EXTRA_OCTAVE_MARKERS: Array<{ semitones: number; label: string }> = [
-  { semitones: -1, label: 'Nị' },
-  { semitones: -3, label: 'Dhạ' },
-  { semitones: -5, label: 'Pạ' },
-  { semitones: -7, label: 'Mạ' },
-  { semitones: -8, label: 'Gạ' },
-  { semitones: -10, label: 'Rẹ' },
-  { semitones: -12, label: 'Sạ' },
-  { semitones: 14, label: 'Ṙe' },
+  { semitones: -1, label: 'Ṇi' },
+  { semitones: -4, label: 'Ḍa' },
+  { semitones: -5, label: 'P̣a' },
+  { semitones: -7, label: 'Ṃa' },
+  { semitones: -8, label: 'G̣a' },
+  { semitones: -11, label: 'Ṛi' },
+  { semitones: -12, label: 'Ṣa' },
+  { semitones: 13, label: 'Ṙi' },
   { semitones: 16, label: 'Ġa' },
 ];
 
