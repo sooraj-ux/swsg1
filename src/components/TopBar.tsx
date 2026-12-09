@@ -1,4 +1,4 @@
-import { BookOpen, HelpCircle, LineChart, ListMusic, Mic, MicOff } from 'lucide-react';
+import { BookOpen, HelpCircle, LineChart, ListMusic, Mic, MicOff, Moon, Sun } from 'lucide-react';
 import { AppView } from '../types/music';
 
 interface TopBarProps {
@@ -8,6 +8,8 @@ interface TopBarProps {
   onToggleMic: () => void;
   micLoading: boolean;
   onOpenHelp: () => void;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
 }
 
 const NAV_ITEMS: Array<{ id: AppView; label: string; shortLabel?: string }> = [
@@ -36,9 +38,11 @@ export function TopBar({
   onToggleMic,
   micLoading,
   onOpenHelp,
+  theme,
+  onToggleTheme,
 }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md text-slate-50">
+    <header className="theme-ink sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md text-slate-50">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
         <button
           type="button"
@@ -71,7 +75,20 @@ export function TopBar({
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            className="p-2 rounded-full text-slate-300 hover:text-slate-50 hover:bg-slate-50/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
+            ) : (
+              <Moon className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
+            )}
+          </button>
           <button
             type="button"
             onClick={onOpenHelp}
@@ -137,7 +154,7 @@ export function BottomTabBar({
   return (
     <nav
       aria-label="Main"
-      className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-saffron-400/30 pb-[env(safe-area-inset-bottom)]"
+      className="theme-ink md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-saffron-400/30 pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-4">
         {NAV_ITEMS.map((item) => {

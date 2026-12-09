@@ -133,7 +133,7 @@ export function WaveformStrip({ historyRef, height = 76 }: WaveformStripProps) {
   return (
     <div className="space-y-1.5">
       <div
-        className="relative w-full overflow-hidden rounded-lg bg-slate-900 border border-slate-800"
+        className="theme-ink relative w-full overflow-hidden rounded-lg bg-slate-900 border border-slate-800"
         style={{ height }}
       >
         <canvas

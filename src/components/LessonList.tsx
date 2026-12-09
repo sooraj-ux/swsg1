@@ -3,6 +3,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { difficultyLabel } from '../data/sargam';
 import { PracticeExercise } from '../types/music';
 import { LessonStatus, nextUpLesson, recommendedBefore } from '../utils/lessonProgress';
+import { TanpuraArt } from './TanpuraArt';
 
 interface LessonListProps {
   lessonStatuses: LessonStatus[];
@@ -33,18 +34,22 @@ export function LessonList({
   return (
     <div className="space-y-3">
       {showNextUp && (
-        <div className="rounded-xl bg-slate-900 text-white p-3.5 space-y-2">
-          <p className="text-[11px] font-semibold tracking-wide uppercase text-saffron-300">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 min-h-[150px]">
+          <p className="text-[11px] font-bold tracking-wider uppercase text-blue-700">
             Next up · Lesson {nextUp.lesson.order}
           </p>
-          <p className="text-sm font-semibold">{nextUp.lesson.title}</p>
+          <p className="mt-1 font-display text-lg font-semibold text-slate-900 max-w-[62%] leading-snug">
+            {nextUp.lesson.title}
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500 max-w-[58%]">{nextUp.lesson.countLabel}</p>
           <button
             type="button"
             onClick={() => onOpenLesson(nextUp.lesson)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full bg-saffron-400 text-slate-950 hover:bg-saffron-300"
+            className="relative z-10 mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-full bg-blue-700 text-white hover:bg-blue-800"
           >
-            Continue lesson <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            Continue lesson <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
+          <TanpuraArt className="pointer-events-none absolute right-1 -bottom-7 w-[150px]" />
         </div>
       )}
 

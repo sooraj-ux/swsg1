@@ -389,7 +389,7 @@ export function BottomSheet({
         type="button"
         aria-label="Close settings"
         onClick={onClose}
-        className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px] cursor-default"
+        className="absolute inset-0 bg-[rgba(12,7,16,0.55)] backdrop-blur-[2px] cursor-default"
       />
       <div
         role="dialog"

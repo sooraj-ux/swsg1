@@ -45,6 +45,9 @@
 
   --color-white: #fffcf6;
 
+  /* Page background (behind the cards) */
+  --color-page: #fbf7f0;
+
   /* Softer, friendlier corners */
   --radius-sm: 0.375rem;
   --radius-md: 0.625rem;
@@ -62,7 +65,7 @@
   body {
     font-family: var(--font-sans);
     color: var(--color-slate-900);
-    background-color: var(--color-slate-50);
+    background-color: var(--color-page);
     background-image:
       radial-gradient(60rem 30rem at 100% -10%, rgba(242, 184, 75, 0.16), transparent 60%),
       radial-gradient(50rem 30rem at -10% 110%, rgba(139, 44, 34, 0.08), transparent 60%);
@@ -79,10 +82,142 @@
   }
 }
 
+/*
+ * Themes. Every colour in the app comes from the variables above, so a theme
+ * only swaps their values.
+ *  - dark (default): plum page, plum cards, light text, saffron actions.
+ *  - light: warm sand, a little dimmer than paper-white.
+ * The neutral and status scales are flipped in dark mode (light text, dark
+ * tints), so "bg-emerald-50 text-emerald-900" style banners keep working.
+ * `.theme-ink` marks parts that are always dark (top bar, tab bar, pitch
+ * graph); they keep the original values in both themes.
+ */
+:root[data-theme='light'] {
+  --color-page: #e9dcc4;
+  --color-white: #f3e8d3;
+  --color-slate-50: #ede1ca;
+  --color-slate-100: #e6d7bc;
+  --color-slate-200: #d8c6a6;
+  --color-slate-300: #c4af8c;
+  --color-slate-400: #9c8770;
+  --color-slate-500: #6f5f55;
+  --color-slate-600: #5e5048;
+  --color-slate-900: #2a1f2e;
+  --color-blue-700: #7e2a1c;
+  --color-blue-800: #64211a;
+  --art-wave: #c98a1c;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-page: #1a1220;
+  --color-white: #2b1f33;
+
+  --color-slate-50: #231a2b;
+  --color-slate-100: #30243a;
+  --color-slate-200: #463552;
+  --color-slate-300: #5a4767;
+  --color-slate-400: #8d7b92;
+  --color-slate-500: #b0a0b4;
+  --color-slate-600: #c7b9c8;
+  --color-slate-700: #ddd0d6;
+  --color-slate-800: #ece2e2;
+  --color-slate-900: #f6eedf;
+  --color-slate-950: #fffaf0;
+
+  /* Actions turn saffron, with dark text ("text-white" is the card colour here) */
+  --color-blue-50: #3a2a12;
+  --color-blue-100: #4a3616;
+  --color-blue-200: #6b4e1f;
+  --color-blue-300: #b8862e;
+  --color-blue-400: #e29a24;
+  --color-blue-500: #f2b84b;
+  --color-blue-600: #f5c463;
+  --color-blue-700: #f2b84b;
+  --color-blue-800: #f8d08a;
+  --color-blue-900: #fde7b8;
+  --color-blue-950: #fff4dc;
+
+  --color-emerald-50: #12291f;
+  --color-emerald-100: #173527;
+  --color-emerald-200: #1f5a42;
+  --color-emerald-300: #2f7d5c;
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+
+  --color-red-50: #3a1c20;
+  --color-red-100: #4a2428;
+  --color-red-200: #6b2f33;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+
+  --color-amber-50: #3a2a12;
+  --color-amber-100: #4a3616;
+  --color-amber-200: #6b4e1f;
+  --color-amber-300: #8c6a2a;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-950: #fffbeb;
+
+  --art-wave: #f2b84b;
+}
+
+:root[data-theme='dark'] body {
+  background-image:
+    radial-gradient(60rem 30rem at 100% -10%, rgba(242, 184, 75, 0.07), transparent 60%),
+    radial-gradient(50rem 30rem at -10% 110%, rgba(139, 44, 34, 0.12), transparent 60%);
+}
+
+/* Saffron surfaces always carry dark text, in every theme */
+[class*='bg-saffron-300'],
+[class*='bg-saffron-400'],
+[class*='bg-saffron-500'] {
+  --color-slate-700: #4a3a3f;
+  --color-slate-800: #312436;
+  --color-slate-900: #23192b;
+  --color-slate-950: #170f1c;
+}
+/* ...except the translucent tints (e.g. bg-saffron-300/25) used as soft backgrounds */
+:root[data-theme='dark'] [class*='bg-saffron-300/'],
+:root[data-theme='dark'] [class*='bg-saffron-400/'] {
+  --color-slate-700: #ddd0d6;
+  --color-slate-800: #ece2e2;
+  --color-slate-900: #f6eedf;
+  --color-slate-950: #fffaf0;
+}
+
+/* Always-dark parts: original palette in every theme */
+.theme-ink {
+  color-scheme: dark;
+  --color-slate-50: #fbf7f0;
+  --color-slate-100: #f4ede1;
+  --color-slate-200: #e8dece;
+  --color-slate-300: #d4c5b0;
+  --color-slate-400: #ab9884;
+  --color-slate-500: #806e61;
+  --color-slate-600: #61514c;
+  --color-slate-700: #4a3a3f;
+  --color-slate-800: #312436;
+  --color-slate-900: #23192b;
+  --color-slate-950: #170f1c;
+  --color-blue-500: #bf4c33;
+  --color-blue-600: #a33a27;
+  --color-blue-700: #8b2c22;
+  --color-white: #fffcf6;
+}
+
 /* Cards and panels get a gentle warm lift */
 @layer components {
   .bg-white {
     box-shadow: 0 1px 0 rgba(35, 25, 43, 0.04), 0 8px 24px -16px rgba(74, 58, 63, 0.25);
+  }
+  :root[data-theme='dark'] .bg-white {
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 28px -18px rgba(0, 0, 0, 0.7);
   }
 }
 

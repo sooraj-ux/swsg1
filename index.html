@@ -23,6 +23,14 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Tiro+Devanagari+Hindi&display=swap"
       rel="stylesheet"
     />
+    <script>
+      // Apply the saved theme before the first paint (dark unless the learner chose light).
+      (function () {
+        var t = 'dark';
+        try { t = localStorage.getItem('swaraline.theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
   </head>
   <body class="text-slate-900 antialiased">
     <div id="root"></div>

@@ -201,7 +201,7 @@ export function AudioEngineView({
               </span>
               <span className="font-mono text-slate-500">Input to YIN Autocorrelation</span>
             </div>
-            <div className="h-44 rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
+            <div className="theme-ink h-44 rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
               <canvas ref={waveCanvasRef} className="block w-full h-full" />
             </div>
           </div>
@@ -213,7 +213,7 @@ export function AudioEngineView({
               </span>
               <span className="font-mono text-slate-500">Fundamental + Overtones</span>
             </div>
-            <div className="h-44 rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
+            <div className="theme-ink h-44 rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
               <canvas ref={specCanvasRef} className="block w-full h-full" />
             </div>
           </div>

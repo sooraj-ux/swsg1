@@ -25,13 +25,13 @@ export function HoldRing({ progress, totalSec, size = 72, label = 'Hum progress'
       aria-valuenow={Math.round(p * 100)}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#E7DCCB" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-slate-200)" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={done ? '#10B981' : '#F2B84B'}
+          stroke={done ? '#10B981' : 'var(--color-saffron-400)'}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
