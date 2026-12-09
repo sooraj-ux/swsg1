@@ -25,7 +25,7 @@ interface WelcomeFlowProps {
 /** Mini picture of the pitch screen: a wavy voice line settling between two gold lines. */
 function PitchPicture() {
   return (
-    <svg viewBox="0 0 320 120" className="w-full h-auto rounded-xl bg-slate-900" aria-hidden="true">
+    <svg viewBox="0 0 320 120" className="theme-ink w-full h-auto rounded-xl bg-slate-900" aria-hidden="true">
       <rect x="0" y="44" width="320" height="32" fill="rgba(242,184,75,0.14)" />
       <line x1="0" y1="44" x2="320" y2="44" stroke="#F2B84B" strokeWidth="2" />
       <line x1="0" y1="76" x2="320" y2="76" stroke="#F2B84B" strokeWidth="2" />
@@ -102,7 +102,7 @@ export function WelcomeFlow({
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[rgba(12,7,16,0.6)] backdrop-blur-sm p-0 sm:p-4"
     >
       <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl">
         <div className="flex items-center justify-between px-5 pt-4">

@@ -10,6 +10,7 @@ import { BottomTabBar, TopBar } from './components/TopBar';
 import { LessonList } from './components/LessonList';
 import { QuickSettingsProps } from './components/QuickSettings';
 import { MOBILE_QUERY, useMediaQuery } from './hooks/useMediaQuery';
+import { useTheme } from './hooks/useTheme';
 import { VocalGuideView } from './components/VocalGuideView';
 import { WelcomeFlow } from './components/WelcomeFlow';
 import {
@@ -153,6 +154,7 @@ export default function App() {
   const [labDroneOn, setLabDroneOn] = useState(false);
   // Phones: the Lessons tab is a path; a lesson opens in a full-screen player.
   const isMobile = useMediaQuery(MOBILE_QUERY);
+  const { theme, toggleTheme } = useTheme();
   const [playerOpen, setPlayerOpen] = useState(false);
   // "Find my Sa" in the settings sheet is listening for a hum: keep our own sounds quiet.
   const [humListening, setHumListening] = useState(false);
@@ -1220,6 +1222,8 @@ export default function App() {
         onToggleMic={handleToggleMic}
         micLoading={micLoading}
         onOpenHelp={() => setWelcomeStep(0)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       {welcome}

@@ -857,8 +857,8 @@ export function GuidedPracticeView({
   if (isPlayer) {
     const finished = phase === 'exercise_complete';
     return (
-      <div className="min-h-[100dvh] flex flex-col bg-[var(--color-cream,#FBF6EC)]">
-        <header className="sticky top-0 z-30 bg-slate-900 text-slate-50 pt-[env(safe-area-inset-top)]">
+      <div className="min-h-[100dvh] flex flex-col bg-[var(--color-page)]">
+        <header className="theme-ink sticky top-0 z-30 bg-slate-900 text-slate-50 pt-[env(safe-area-inset-top)]">
           <div className="h-14 px-2 flex items-center gap-1">
             <button
               type="button"

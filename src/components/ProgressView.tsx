@@ -438,11 +438,11 @@ function ScoreChart({
                 y1={y}
                 x2={right}
                 y2={y}
-                stroke="#D4C5B0"
+                stroke="var(--color-slate-300)"
                 strokeDasharray={val === 100 ? undefined : '4 4'}
                 strokeWidth={1}
               />
-              <text x={left - 6} y={y + 4} textAnchor="end" fill="#806E61" fontSize={11}>
+              <text x={left - 6} y={y + 4} textAnchor="end" fill="var(--color-slate-500)" fontSize={11}>
                 {val}
               </text>
             </g>
@@ -451,7 +451,7 @@ function ScoreChart({
         {points.length > 1 && (
           <polyline
             fill="none"
-            stroke="#8B2C22"
+            stroke="var(--color-blue-700)"
             strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -463,12 +463,12 @@ function ScoreChart({
           const y = yFor(pt.overallScore);
           return (
             <g key={pt.id}>
-              <circle cx={x} cy={y} r={4.5} fill="#8B2C22" stroke="#FFFCF6" strokeWidth={2} />
-              <text x={x} y={y - 10} textAnchor="middle" fill="#1A1220" fontSize={11} fontWeight={600}>
+              <circle cx={x} cy={y} r={4.5} fill="var(--color-blue-700)" stroke="var(--color-white)" strokeWidth={2} />
+              <text x={x} y={y - 10} textAnchor="middle" fill="var(--color-slate-900)" fontSize={11} fontWeight={600}>
                 {pt.overallScore}
               </text>
               {i % labelEvery === 0 && (
-                <text x={x} y={H - 18} textAnchor="middle" fill="#806E61" fontSize={10}>
+                <text x={x} y={H - 18} textAnchor="middle" fill="var(--color-slate-500)" fontSize={10}>
                   #{totalSessions - (points.length - 1 - i)}
                 </text>
               )}
