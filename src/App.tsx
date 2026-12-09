@@ -1282,6 +1282,7 @@ export default function App() {
             onImportBackup={handleImportBackup}
             onStartPractice={() => handleSelectView('practice')}
             onPracticeSwaraInLab={handlePracticeSwaraInLab}
+            compact={isMobile}
           />
         )}
 

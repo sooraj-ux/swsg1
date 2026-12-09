@@ -11,6 +11,8 @@ interface ProgressViewProps {
   onExportBackup: () => void;
   /** Loads a backup file; resolves to a message to show the learner. */
   onImportBackup: (fileText: string) => Promise<{ ok: boolean; message: string }>;
+  /** Phone layout: a narrower chart drawn at a readable size. */
+  compact: boolean;
 }
 
 /** The score chart needs a few points before a trend means anything. */
@@ -36,6 +38,7 @@ export function ProgressView({
   onPracticeSwaraInLab,
   onExportBackup,
   onImportBackup,
+  compact,
 }: ProgressViewProps) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [backupNote, setBackupNote] = useState<{ ok: boolean; message: string } | null>(null);
@@ -59,50 +62,16 @@ export function ProgressView({
   return (
     <div className="space-y-6">
       <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-100">
+        <div className="pb-4 sm:pb-5 border-b border-slate-100">
           <div className="space-y-1">
             <h1 className="font-display text-2xl font-semibold text-slate-900">
               My Progress
             </h1>
             <p className="text-sm text-slate-600 max-w-2xl">
-              Each lesson you finish gets a score out of 100, based on how close you were to each note and how steadily you held it. Higher is better.
+              Each lesson gets a score out of 100 for how close and how steady your notes were.
             </p>
           </div>
 
-          {sessions.length > 0 && (
-            <div className="flex items-center gap-2 shrink-0">
-              {confirmClear ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClearHistory();
-                      setConfirmClear(false);
-                    }}
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
-                  >
-                    Yes, clear it
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmClear(false)}
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-                  >
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmClear(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:text-red-700 hover:border-red-200 transition-colors whitespace-nowrap"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Clear history</span>
-                </button>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Empty State */}
@@ -125,87 +94,56 @@ export function ProgressView({
           </div>
         ) : (
           <>
-            {/* Summary tiles */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pb-5 border-b border-slate-100">
-              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-xs text-slate-500">Latest score</div>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="font-display tabular-nums text-3xl font-semibold text-slate-900">
-                    {analytics.latestScore}
-                  </span>
-                  <span className="text-xs text-slate-500">out of 100</span>
-                </div>
-                <div className="mt-1 text-xs text-slate-500 tabular-nums">
-                  Your best: {analytics.bestScore} · average {analytics.averageScore}
-                </div>
-              </div>
-
-              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-xs text-slate-500">Recent change</div>
-                <div className="mt-1 flex items-center gap-1.5">
-                  {analytics.improvementDelta === null ? (
-                    <span className="font-display tabular-nums text-3xl font-semibold text-slate-700">
-                      —
-                    </span>
-                  ) : analytics.improvementDelta >= 0 ? (
-                    <>
-                      <ArrowUpRight className="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
-                      <span className="font-display tabular-nums text-3xl font-semibold text-emerald-700">
-                        +{analytics.improvementDelta}
-                      </span>
-                      <span className="text-xs text-emerald-700">points</span>
-                    </>
-                  ) : (
-                    <>
-                      <ArrowDownRight className="w-5 h-5 text-amber-600 shrink-0" aria-hidden="true" />
-                      <span className="font-display tabular-nums text-3xl font-semibold text-amber-700">
-                        {analytics.improvementDelta}
-                      </span>
-                      <span className="text-xs text-amber-700">points</span>
-                    </>
-                  )}
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  {analytics.improvementDelta === null
-                    ? 'Finish 2 lessons to see this'
-                    : 'Your last few lessons compared with earlier ones'}
-                </div>
-              </div>
-
-              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-xs text-slate-500">Steadiness</div>
-                <div className="mt-1 font-display tabular-nums text-3xl font-semibold text-slate-900">
-                  {analytics.avgStability}%
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  How still you held each note, on average
-                </div>
-              </div>
-
-              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-xs text-slate-500">Swaras above 80</div>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="font-display tabular-nums text-3xl font-semibold text-slate-900">
-                    {analytics.swarasAbove80}
-                  </span>
-                  <span className="text-xs text-slate-500">of {analytics.swaraMastery.length}</span>
-                </div>
-                <div className="mt-1 text-xs text-slate-500 tabular-nums">
-                  Notes sung: {analytics.totalNotesSung}
-                </div>
-              </div>
+            {/* Summary tiles: short labels so two fit side by side on a phone */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 pb-5 border-b border-slate-100">
+              <Tile
+                label="Latest score"
+                value={`${analytics.latestScore}`}
+                unit="/100"
+                note={`Best ${analytics.bestScore} · average ${analytics.averageScore}`}
+              />
+              <Tile
+                label="Recent change"
+                value={
+                  analytics.improvementDelta === null
+                    ? '—'
+                    : `${analytics.improvementDelta >= 0 ? '+' : '−'}${Math.abs(analytics.improvementDelta)}`
+                }
+                unit={analytics.improvementDelta === null ? undefined : 'pts'}
+                tone={
+                  analytics.improvementDelta === null
+                    ? 'plain'
+                    : analytics.improvementDelta >= 0
+                      ? 'up'
+                      : 'down'
+                }
+                note={
+                  analytics.improvementDelta === null
+                    ? 'Sing 2 lessons to see this'
+                    : 'Compared with earlier lessons'
+                }
+              />
+              <Tile
+                label="Steadiness"
+                value={`${analytics.avgStability}%`}
+                note="How still you held notes"
+              />
+              <Tile
+                label="Swaras above 80"
+                value={`${analytics.swarasAbove80}`}
+                unit={`/${analytics.swaraMastery.length}`}
+                note={`${analytics.totalNotesSung} notes sung`}
+              />
             </div>
 
             {/* Score Over Time SVG Chart */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div>
                 <h2 className="font-display text-lg font-semibold text-slate-900">
                   Your scores over time
                 </h2>
                 {chartPoints.length >= MIN_TREND_SESSIONS && (
-                  <span className="text-xs text-slate-500">
-                    Last {chartPoints.length} lessons, out of 100
-                  </span>
+                  <p className="text-xs text-slate-500">Last {chartPoints.length} lessons, out of 100</p>
                 )}
               </div>
 
@@ -219,121 +157,20 @@ export function ProgressView({
                   </p>
                 </div>
               ) : (
-              <div className="w-full overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <svg
-                  viewBox="0 0 640 190"
-                  className="w-full h-44 min-w-[300px]"
-                  role="img"
-                  aria-label="Line chart of vocal pitch scores over completed sessions"
-                >
-                  {/* Reference horizontal score lines */}
-                  {[100, 80, 60, 40].map((val) => {
-                    const y = 20 + ((100 - val) / 60) * 130;
-                    return (
-                      <g key={val}>
-                        <line
-                          x1={42}
-                          y1={y}
-                          x2={620}
-                          y2={y}
-                          stroke="#D4C5B0"
-                          strokeDasharray={val === 100 ? undefined : '4 4'}
-                          strokeWidth={1}
-                        />
-                        <text
-                          x={34}
-                          y={y + 4}
-                          textAnchor="end"
-                          fill="#806E61"
-                          fontSize={10}
-                          fontFamily="IBM Plex Mono, monospace"
-                        >
-                          {val}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  {/* Polyline connecting sessions */}
-                  {chartPoints.length > 1 && (
-                    <polyline
-                      fill="none"
-                      stroke="#8B2C22"
-                      strokeWidth={2.5}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={chartPoints
-                        .map((pt, i) => {
-                          const x =
-                            56 + (i / (chartPoints.length - 1)) * (604 - 56);
-                          const clamped = Math.max(40, Math.min(100, pt.overallScore));
-                          const y = 20 + ((100 - clamped) / 60) * 130;
-                          return `${x},${y}`;
-                        })
-                        .join(' ')}
-                    />
-                  )}
-
-                  {/* Data point circles + score labels */}
-                  {chartPoints.map((pt, i) => {
-                    const x =
-                      chartPoints.length === 1
-                        ? 330
-                        : 56 + (i / (chartPoints.length - 1)) * (604 - 56);
-                    const clamped = Math.max(40, Math.min(100, pt.overallScore));
-                    const y = 20 + ((100 - clamped) / 60) * 130;
-
-                    return (
-                      <g key={pt.id}>
-                        <circle
-                          cx={x}
-                          cy={y}
-                          r={4.5}
-                          fill="#8B2C22"
-                          stroke="#FFFCF6"
-                          strokeWidth={2}
-                        />
-                        <text
-                          x={x}
-                          y={y - 10}
-                          textAnchor="middle"
-                          fill="#1A1220"
-                          fontSize={10}
-                          fontWeight={600}
-                          fontFamily="IBM Plex Mono, monospace"
-                        >
-                          {pt.overallScore}
-                        </text>
-                        <text
-                          x={x}
-                          y={174}
-                          textAnchor="middle"
-                          fill="#806E61"
-                          fontSize={9.5}
-                          fontFamily="IBM Plex Mono, monospace"
-                        >
-                          #{sessions.length - (chartPoints.length - 1 - i)}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
+              <ScoreChart points={chartPoints} totalSessions={sessions.length} compact={compact} />
               )}
             </div>
 
             {/* Per-Swara Mastery Breakdown */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div>
                 <h2 className="font-display text-lg font-semibold text-slate-900">
                   How each swara is going
                 </h2>
-                <span className="text-xs text-slate-500">
-                  Tap a swara to practise it in Free Sing
-                </span>
+                <p className="text-xs text-slate-500">Tap a swara to practise it in Free Sing</p>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+              <div className="grid grid-cols-4 lg:grid-cols-8 gap-2 sm:gap-2.5">
                 {analytics.swaraMastery.map((item) => {
                   const hasData = item.avgScore !== null;
                   return (
@@ -341,16 +178,17 @@ export function ProgressView({
                       key={item.swaraId}
                       type="button"
                       onClick={() => onPracticeSwaraInLab(item.swaraId)}
-                      className="text-left p-3 rounded-lg border border-slate-200 hover:border-blue-600 hover:bg-blue-50/40 transition-colors space-y-1.5"
+                      aria-label={`${item.label}: ${hasData ? `${item.avgScore} out of 100` : 'not sung yet'}. Practise in Free Sing.`}
+                      className="text-left p-2.5 sm:p-3 rounded-lg border border-slate-200 hover:border-blue-600 hover:bg-blue-50/40 transition-colors space-y-1.5"
                     >
-                      <div className="flex items-baseline justify-between">
-                        <span className="font-display text-base font-semibold text-slate-900">
+                      <div className="flex items-baseline justify-between gap-1">
+                        <span className="font-display text-sm sm:text-base font-semibold text-slate-900">
                           {item.label}
                         </span>
-                        <span className="text-xs text-slate-400">{item.swarasthana}</span>
+                        <span className="hidden sm:inline text-xs text-slate-400">{item.swarasthana}</span>
                       </div>
 
-                      <div className="font-mono tabular-nums text-lg font-semibold text-slate-900">
+                      <div className="font-display tabular-nums text-xl font-semibold text-slate-900 leading-none">
                         {hasData ? `${item.avgScore}` : '—'}
                       </div>
 
@@ -369,9 +207,9 @@ export function ProgressView({
                         />
                       </div>
 
-                      <div className="text-[11px] font-mono tabular-nums text-slate-500">
+                      <div className="hidden sm:block text-[11px] tabular-nums text-slate-500">
                         {hasData
-                          ? `±${item.avgCents}¢ · ${item.attempts}×`
+                          ? `±${item.avgCents}¢ · sung ${item.attempts}×`
                           : 'Not sung yet'}
                       </div>
                     </button>
@@ -385,7 +223,25 @@ export function ProgressView({
               <h2 className="font-display text-lg font-semibold text-slate-900">
                 Recent lessons
               </h2>
-              <div className="overflow-x-auto">
+              <ul className="sm:hidden divide-y divide-slate-100">
+                {sessions.slice(0, 12).map((session) => (
+                  <li key={session.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-slate-900 truncate">
+                        {session.exerciseTitle}
+                      </span>
+                      <span className="block text-xs text-slate-500">
+                        {formatSessionDate(session.timestamp)} · Sa {session.shrutiLabel}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-display text-lg font-semibold tabular-nums text-slate-900">
+                      {session.overallScore}
+                      <span className="text-xs font-normal text-slate-500">/100</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden sm:block overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
@@ -431,11 +287,11 @@ export function ProgressView({
       {/* Backup: move progress between devices */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-3">
         <div className="space-y-1">
-          <h2 className="font-display text-lg font-semibold text-slate-900">Move to another device</h2>
+          <h2 className="font-display text-lg font-semibold text-slate-900">Your saved progress</h2>
           <p className="text-sm text-slate-600">
-            Your progress is saved only in this browser. To continue on your phone or laptop, save a
-            backup file here, send it to yourself (email, WhatsApp, Drive…), then load it on the other
-            device. Loading adds the lessons to what&apos;s already there; nothing is deleted.
+            It&apos;s saved only on this device. To move it, save a backup file, send it to yourself
+            (email, WhatsApp, Drive…) and load it on the other device. Loading adds to what&apos;s
+            there; nothing is deleted.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -466,12 +322,160 @@ export function ProgressView({
             tabIndex={-1}
           />
         </div>
+        {sessions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+              {confirmClear ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearHistory();
+                      setConfirmClear(false);
+                    }}
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
+                  >
+                    Yes, clear it
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(false)}
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:text-red-700 hover:border-red-200 transition-colors whitespace-nowrap"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Clear history</span>
+                </button>
+              )}
+            </div>
+          )}
         {backupNote && (
           <p role="status" className={`text-sm ${backupNote.ok ? 'text-emerald-700' : 'text-red-700'}`}>
             {backupNote.message}
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+function Tile({
+  label,
+  value,
+  unit,
+  note,
+  tone = 'plain',
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  note: string;
+  tone?: 'plain' | 'up' | 'down';
+}) {
+  const color =
+    tone === 'up' ? 'text-emerald-700' : tone === 'down' ? 'text-amber-700' : 'text-slate-900';
+  const Arrow = tone === 'up' ? ArrowUpRight : tone === 'down' ? ArrowDownRight : null;
+  return (
+    <div className="min-w-0 p-3 sm:p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+      <div className="text-xs text-slate-500 truncate">{label}</div>
+      <div className={`mt-1 flex items-baseline gap-1 whitespace-nowrap ${color}`}>
+        {Arrow && <Arrow className="w-4 h-4 shrink-0 self-center" aria-hidden="true" />}
+        <span className="font-display tabular-nums text-2xl sm:text-3xl font-semibold leading-none">
+          {value}
+        </span>
+        {unit && <span className="text-xs sm:text-sm opacity-70">{unit}</span>}
+      </div>
+      <div className="mt-1.5 text-[11px] sm:text-xs leading-snug text-slate-500">{note}</div>
+    </div>
+  );
+}
+
+/** Line chart of lesson scores. The phone version uses a narrower drawing so text stays readable. */
+function ScoreChart({
+  points,
+  totalSessions,
+  compact,
+}: {
+  points: PracticeSessionRecord[];
+  totalSessions: number;
+  compact: boolean;
+}) {
+  const W = compact ? 340 : 640;
+  const H = compact ? 200 : 190;
+  const left = 34;
+  const right = W - 18;
+  const top = 22;
+  const bottom = H - 40;
+  const yFor = (score: number) => {
+    const clamped = Math.max(40, Math.min(100, score));
+    return top + ((100 - clamped) / 60) * (bottom - top);
+  };
+  const xFor = (i: number) =>
+    points.length === 1 ? (left + right) / 2 : left + 12 + (i / (points.length - 1)) * (right - left - 24);
+  // On a phone, label every other lesson when there are many.
+  const labelEvery = compact && points.length > 8 ? 2 : 1;
+  return (
+    <div className="w-full rounded-lg border border-slate-200 bg-slate-50 p-2 sm:p-4">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full h-auto max-h-64"
+        role="img"
+        aria-label={`Line chart of your last ${points.length} lesson scores`}
+      >
+        {[100, 80, 60, 40].map((val) => {
+          const y = yFor(val);
+          return (
+            <g key={val}>
+              <line
+                x1={left}
+                y1={y}
+                x2={right}
+                y2={y}
+                stroke="#D4C5B0"
+                strokeDasharray={val === 100 ? undefined : '4 4'}
+                strokeWidth={1}
+              />
+              <text x={left - 6} y={y + 4} textAnchor="end" fill="#806E61" fontSize={11}>
+                {val}
+              </text>
+            </g>
+          );
+        })}
+        {points.length > 1 && (
+          <polyline
+            fill="none"
+            stroke="#8B2C22"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            points={points.map((pt, i) => `${xFor(i)},${yFor(pt.overallScore)}`).join(' ')}
+          />
+        )}
+        {points.map((pt, i) => {
+          const x = xFor(i);
+          const y = yFor(pt.overallScore);
+          return (
+            <g key={pt.id}>
+              <circle cx={x} cy={y} r={4.5} fill="#8B2C22" stroke="#FFFCF6" strokeWidth={2} />
+              <text x={x} y={y - 10} textAnchor="middle" fill="#1A1220" fontSize={11} fontWeight={600}>
+                {pt.overallScore}
+              </text>
+              {i % labelEvery === 0 && (
+                <text x={x} y={H - 18} textAnchor="middle" fill="#806E61" fontSize={10}>
+                  #{totalSessions - (points.length - 1 - i)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
     </div>
   );
 }
