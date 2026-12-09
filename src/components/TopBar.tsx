@@ -10,10 +10,10 @@ interface TopBarProps {
   onOpenHelp: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: AppView; label: string }> = [
+const NAV_ITEMS: Array<{ id: AppView; label: string; shortLabel?: string }> = [
   { id: 'practice', label: 'Lessons' },
   { id: 'lab', label: 'Free Sing' },
-  { id: 'progress', label: 'My Progress' },
+  { id: 'progress', label: 'My Progress', shortLabel: 'Progress' },
   { id: 'guide', label: 'Learn' },
 ];
 
@@ -22,7 +22,7 @@ function BrandMark() {
   return (
     <span
       aria-hidden="true"
-      className="relative grid place-items-center w-9 h-9 rounded-full bg-gradient-to-br from-saffron-300 via-saffron-400 to-saffron-600 shadow-[0_0_0_3px_rgba(242,184,75,0.18),0_6px_18px_-6px_rgba(242,184,75,0.6)]"
+      className="relative grid place-items-center shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-saffron-300 via-saffron-400 to-saffron-600 shadow-[0_0_0_3px_rgba(242,184,75,0.18),0_6px_18px_-6px_rgba(242,184,75,0.6)]"
     >
       <span className="font-display text-[17px] leading-none text-slate-950 translate-y-[1px]">सा</span>
     </span>
@@ -39,14 +39,14 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md text-slate-50">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
         <button
           type="button"
           onClick={() => onSelectView('practice')}
-          className="flex items-center gap-3 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          className="flex items-center gap-2 sm:gap-3 min-w-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
         >
           <BrandMark />
-          <span className="font-display text-[22px] font-semibold tracking-tight whitespace-nowrap">
+          <span className="font-display text-xl sm:text-[22px] font-semibold tracking-tight whitespace-nowrap">
             Swara<span className="italic font-medium text-saffron-400">Line</span>
           </span>
         </button>
@@ -84,7 +84,7 @@ export function TopBar({
             type="button"
             onClick={onToggleMic}
             disabled={micLoading}
-            className={`inline-flex items-center gap-2 pl-3.5 pr-4 py-2 text-sm font-semibold rounded-full transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:opacity-60 ${
+            className={`inline-flex items-center gap-1.5 sm:gap-2 pl-3 pr-3.5 sm:pl-3.5 sm:pr-4 py-2 text-sm font-semibold rounded-full transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:opacity-60 ${
               micActive
                 ? 'bg-blue-600 text-slate-50 hover:bg-blue-500 shadow-[0_0_0_4px_rgba(191,76,51,0.25)]'
                 : 'bg-saffron-400 text-slate-950 hover:bg-saffron-300'
@@ -92,17 +92,17 @@ export function TopBar({
           >
             {micActive ? (
               <>
-                <span className="relative flex w-2 h-2" aria-hidden="true">
+                <span className="relative hidden sm:flex w-2 h-2" aria-hidden="true">
                   <span className="absolute inline-flex w-full h-full rounded-full bg-slate-50 opacity-75 animate-ping" />
                   <span className="relative inline-flex w-2 h-2 rounded-full bg-slate-50" />
                 </span>
                 <MicOff className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Stop Mic</span>
+                <span>Stop<span className="hidden sm:inline"> Mic</span></span>
               </>
             ) : (
               <>
                 <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{micLoading ? 'Connecting...' : 'Turn on Mic'}</span>
+                <span>{micLoading ? (<>Connecting<span className="hidden sm:inline">...</span></>) : (<><span className="hidden sm:inline">Turn on </span>Mic</>)}</span>
               </>
             )}
           </button>
@@ -117,7 +117,7 @@ export function TopBar({
 
       <nav
         aria-label="Mobile navigation"
-        className="flex md:hidden items-center gap-1.5 overflow-x-auto px-4 py-2.5 bg-slate-900/95"
+        className="grid grid-cols-4 md:hidden items-center gap-1 px-2 py-2 bg-slate-900/95"
       >
         {NAV_ITEMS.map((item) => {
           const isActive = activeView === item.id;
@@ -126,13 +126,13 @@ export function TopBar({
               key={item.id}
               type="button"
               onClick={() => onSelectView(item.id)}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-w-0 px-1 py-2 text-xs font-semibold rounded-full whitespace-nowrap truncate transition-colors ${
                 isActive
                   ? 'bg-saffron-400 text-slate-950'
                   : 'text-slate-300 bg-slate-50/5 hover:text-slate-50'
               }`}
             >
-              {item.label}
+              {item.shortLabel ?? item.label}
             </button>
           );
         })}

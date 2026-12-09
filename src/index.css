@@ -54,6 +54,11 @@
 }
 
 @layer base {
+  /* Never let a wide element push the page sideways on phones */
+  html, body {
+    overflow-x: clip;
+  }
+
   body {
     font-family: var(--font-sans);
     color: var(--color-slate-900);
