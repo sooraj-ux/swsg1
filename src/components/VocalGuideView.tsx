@@ -9,6 +9,8 @@ interface VocalGuideViewProps {
   scale: SwaraNote[];
   onPlaySwaraTone: (swara: SwaraNote) => void;
   onOpenWalkthrough: () => void;
+  /** Opens the hum-to-find-Sa helper. */
+  onOpenFindSa: () => void;
 }
 
 const BASICS = [
@@ -32,62 +34,62 @@ const BASICS = [
 
 const HIGH_PITCH_TECHNIQUES = [
   {
-    number: '01',
-    title: 'Drop Your Jaw Vertically (Do Not Smile Wide)',
+    number: '1',
+    title: 'Let your jaw drop, don’t smile wide',
     doCue:
-      'Let your lower jaw hang down loosely — roughly two fingers of vertical space on upper notes like Pa, Da, Ni, and upper Ṡa.',
+      'Let your jaw hang loose, about two fingers of space between your teeth, on high notes like Pa, Da, Ni and upper Sa.',
     avoidCue:
-      'Pulling the corners of your mouth wide horizontally tightens the throat and makes high notes sound strained or flat.',
+      'A wide smile tightens your throat, so high notes come out strained or a little low.',
   },
   {
-    number: '02',
-    title: 'Keep Your Chin Level',
+    number: '2',
+    title: 'Keep your chin level',
     doCue:
-      'Look straight ahead with a relaxed neck. Imagine the higher note floating forward toward the front of your eyes rather than reaching upward.',
+      'Look straight ahead with a relaxed neck. Picture the high note floating out in front of you, not above you.',
     avoidCue:
-      'Tilting your chin up when reaching for high notes stretches and squeezes the vocal cords, limiting your range.',
+      'Lifting your chin to reach a high note tightens your neck and makes the note harder to reach.',
   },
   {
-    number: '03',
-    title: 'Lift the Soft Palate (The Pre-Yawn Space)',
+    number: '3',
+    title: 'Yawn gently to open your throat',
     doCue:
-      'Notice how the back roof of your mouth lifts gently right as a yawn begins. Keep that light open dome inside your mouth as pitch rises.',
+      'Start a small yawn and notice the space that opens at the back of your mouth. Keep that open feeling as you go up.',
     avoidCue:
-      'Letting the back of the mouth collapse forces the sound into the nose or throat and caps your upper notes.',
+      'If that space closes, the sound gets pinched or nasal and stops short of the high notes.',
   },
   {
-    number: '04',
-    title: 'Keep the Tongue Tip Relaxed Behind Lower Teeth',
+    number: '4',
+    title: 'Let your tongue rest',
     doCue:
-      'Rest the tip of your tongue gently against the back of your bottom front teeth so the airway stays wide and clear.',
+      'Rest the tip of your tongue lightly behind your bottom front teeth, so the sound has a clear path out.',
     avoidCue:
-      'Pulling the tongue backward into your throat creates tension and causes the pitch line to wobble or drop sharp/flat.',
+      'Pulling your tongue back makes the line on screen wobble or drop.',
   },
   {
-    number: '05',
-    title: 'Round Your Vowels & Use Steady Breath',
+    number: '5',
+    title: 'Breathe steadily, don’t push',
     doCue:
-      'Support from your lower ribs with calm, steady air speed — not extra volume. On high notes, slightly round "Aa" toward "Aw" and "Ee" toward "Ih".',
+      'Breathe in low, into your belly, and let the air out slowly and evenly. Sing “Aaa” rather than “Eee” on high notes.',
     avoidCue:
-      'Pushing louder air from the chest to force a high note causes cracking and overshooting above the top horizontal line.',
+      'Singing louder to force a high note makes the voice crack and jump above the gold lines.',
   },
 ];
 
 const STEADY_LINE_TIPS = [
   {
-    step: '1. Hear It Inside First (Audiation)',
+    step: '1. Hear the note in your head first',
     detail:
-      'During the Listen phase, silently hear the reference note in your head for half a second before opening your mouth. This removes upward "scooping".',
+      'While the note plays, imagine singing it before you open your mouth. Then you land on the note straight away instead of sliding up to it.',
   },
   {
-    step: '2. Sing on a Clean Open Vowel',
+    step: '2. Stretch the vowel',
     detail:
-      'After saying the consonant ("S-" in Sa or "G-" in Ga), immediately sustain the open "Aa" vowel. Consonants briefly interrupt pitch tracking; vowels draw a smooth curve.',
+      'Say the start of the note (“S” in Sa, “G” in Ga) quickly, then hold a long open “Aaa”. The app follows vowels best, so a long “Aaa” draws a smooth line.',
   },
   {
-    step: '3. Anchor With the Tanpura Drone',
+    step: '3. Lean on the drone',
     detail:
-      'Turn on the Sa + Pa Tanpura Drone in Guided Practice. Hearing the tonic continuously helps your ear feel when your voice locks effortlessly in tune.',
+      'Turn on the background drone (the tanpura). Its steady hum gives your ear something to match, so you can feel when your voice settles in tune.',
   },
 ];
 
@@ -98,6 +100,7 @@ export function VocalGuideView({
   scale,
   onPlaySwaraTone,
   onOpenWalkthrough,
+  onOpenFindSa,
 }: VocalGuideViewProps) {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const timersRef = useRef<number[]>([]);
@@ -187,7 +190,7 @@ export function VocalGuideView({
               How to sing higher notes comfortably
             </h2>
             <p className="text-sm text-slate-600 max-w-2xl">
-              Higher pitches come from vocal cord thinning, vertical mouth resonance, and steady breath — never throat squeezing. Use these five physical cues while watching your pitch curve.
+              High notes come from a relaxed, open mouth and steady breath, not from squeezing your throat. Try these five things while you watch your line on screen.
             </p>
           </div>
           <button
@@ -226,17 +229,17 @@ export function VocalGuideView({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
           <h2 className="font-display text-xl font-semibold text-slate-900">
-            What Does &ldquo;Sing Higher&rdquo; Mean?
+            What does &ldquo;A little higher&rdquo; mean?
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            When the pitch tracker shows <strong>Pitch up / Sing Higher</strong>, the frequency coming from your voice is currently lower than the target note between the two horizontal lines.
+            When the app says <strong>&ldquo;A little higher&rdquo;</strong>, your voice is just below the gold lines. Slide your voice up gently, the way it rises when you ask a question.
           </p>
           <p className="text-sm text-slate-600 leading-relaxed">
-            This happens for one of two reasons: either you are slightly flat on the current Swara, or your natural voice sits lower than the selected root pitch (currently{' '}
-            <span className="font-mono font-medium text-slate-900">
-              Sa = {currentShruti.label} ({currentShruti.frequency.toFixed(0)} Hz)
+            If you keep hearing it on every note, your Sa may be set too high for your voice (it is now{' '}
+            <span className="font-medium text-slate-900">
+              {currentShruti.label}, {currentShruti.frequency.toFixed(0)} Hz
             </span>
-            ). Most male voices feel far more comfortable with <strong>Sa = C3 or D3</strong>, while higher voices often prefer <strong>Sa = G3, A3, or C4</strong>.
+            ). Deeper voices are usually comfortable with <strong>Sa at C3 or D3</strong>; higher voices often like <strong>G3, A3 or C4</strong>.
           </p>
           <div className="pt-1 flex flex-wrap items-center gap-3">
             <button
@@ -244,18 +247,22 @@ export function VocalGuideView({
               onClick={onQuickSetLowShruti}
               className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-900 hover:bg-slate-50 whitespace-nowrap"
             >
-              Switch to Lower Scale (Sa = C3)
+              Use a lower Sa (C3)
             </button>
-            <span className="text-xs text-slate-500">
-              Or tap &ldquo;Match Sa to My Voice&rdquo; in Practice while humming naturally.
-            </span>
+            <button
+              type="button"
+              onClick={onOpenFindSa}
+              className="px-4 py-2 text-xs font-semibold rounded-lg bg-saffron-400 text-slate-950 hover:bg-saffron-300 whitespace-nowrap"
+            >
+              Find my Sa
+            </button>
           </div>
         </section>
 
         {/* Section 3: Holding Steady Between the Two Lines */}
         <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
           <h2 className="font-display text-xl font-semibold text-slate-900">
-            Holding Steady Between the Two Lines
+            Holding steady between the gold lines
           </h2>
           <div className="space-y-3">
             {STEADY_LINE_TIPS.map((item) => (

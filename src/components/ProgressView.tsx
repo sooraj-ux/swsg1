@@ -13,6 +13,9 @@ interface ProgressViewProps {
   onImportBackup: (fileText: string) => Promise<{ ok: boolean; message: string }>;
 }
 
+/** The score chart needs a few points before a trend means anything. */
+const MIN_TREND_SESSIONS = 3;
+
 function formatSessionDate(ts: number): string {
   try {
     return new Intl.DateTimeFormat(undefined, {
@@ -78,7 +81,7 @@ export function ProgressView({
                     }}
                     className="px-3 py-1.5 text-xs font-medium rounded-lg bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
                   >
-                    Confirm Reset
+                    Yes, clear it
                   </button>
                   <button
                     type="button"
@@ -95,7 +98,7 @@ export function ProgressView({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:text-red-700 hover:border-red-200 transition-colors whitespace-nowrap"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Reset History</span>
+                  <span>Clear history</span>
                 </button>
               )}
             </div>
@@ -122,71 +125,73 @@ export function ProgressView({
           </div>
         ) : (
           <>
-            {/* 4-Column Real Score Summary Row */}
+            {/* Summary tiles */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pb-5 border-b border-slate-100">
               <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-xs text-slate-500">Latest Score</div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-mono tabular-nums text-2xl font-semibold text-slate-900">
+                <div className="text-xs text-slate-500">Latest score</div>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <span className="font-display tabular-nums text-3xl font-semibold text-slate-900">
                     {analytics.latestScore}
                   </span>
-                  <span className="text-xs font-mono text-slate-500">/ 100</span>
+                  <span className="text-xs text-slate-500">out of 100</span>
                 </div>
-                <div className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
-                  Best: {analytics.bestScore} · Avg: {analytics.averageScore}
+                <div className="mt-1 text-xs text-slate-500 tabular-nums">
+                  Your best: {analytics.bestScore} · average {analytics.averageScore}
                 </div>
               </div>
 
               <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-xs text-slate-500">Improvement Trend</div>
+                <div className="text-xs text-slate-500">Recent change</div>
                 <div className="mt-1 flex items-center gap-1.5">
                   {analytics.improvementDelta === null ? (
-                    <span className="font-mono tabular-nums text-2xl font-semibold text-slate-700">
+                    <span className="font-display tabular-nums text-3xl font-semibold text-slate-700">
                       —
                     </span>
                   ) : analytics.improvementDelta >= 0 ? (
                     <>
                       <ArrowUpRight className="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
-                      <span className="font-mono tabular-nums text-2xl font-semibold text-emerald-700">
-                        +{analytics.improvementDelta} pts
+                      <span className="font-display tabular-nums text-3xl font-semibold text-emerald-700">
+                        +{analytics.improvementDelta}
                       </span>
+                      <span className="text-xs text-emerald-700">points</span>
                     </>
                   ) : (
                     <>
                       <ArrowDownRight className="w-5 h-5 text-amber-600 shrink-0" aria-hidden="true" />
-                      <span className="font-mono tabular-nums text-2xl font-semibold text-amber-700">
-                        {analytics.improvementDelta} pts
+                      <span className="font-display tabular-nums text-3xl font-semibold text-amber-700">
+                        {analytics.improvementDelta}
                       </span>
+                      <span className="text-xs text-amber-700">points</span>
                     </>
                   )}
                 </div>
                 <div className="mt-1 text-xs text-slate-500">
                   {analytics.improvementDelta === null
-                    ? 'Complete 2+ sessions to track trend'
-                    : 'Recent vs earlier sessions'}
+                    ? 'Finish 2 lessons to see this'
+                    : 'Your last few lessons compared with earlier ones'}
                 </div>
               </div>
 
               <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-xs text-slate-500">Average steadiness</div>
-                <div className="mt-1 flex items-baseline gap-1">
-                  <span className="font-mono tabular-nums text-2xl font-semibold text-slate-900">
-                    {analytics.avgStability}%
-                  </span>
+                <div className="text-xs text-slate-500">Steadiness</div>
+                <div className="mt-1 font-display tabular-nums text-3xl font-semibold text-slate-900">
+                  {analytics.avgStability}%
                 </div>
                 <div className="mt-1 text-xs text-slate-500">
-                  Steadiness inside target corridor
+                  How still you held each note, on average
                 </div>
               </div>
 
               <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-xs text-slate-500">Notes Mastered</div>
-                <div className="mt-1 font-mono tabular-nums text-2xl font-semibold text-slate-900">
-                  {analytics.totalNotesMastered}
+                <div className="text-xs text-slate-500">Swaras above 80</div>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <span className="font-display tabular-nums text-3xl font-semibold text-slate-900">
+                    {analytics.swarasAbove80}
+                  </span>
+                  <span className="text-xs text-slate-500">of {analytics.swaraMastery.length}</span>
                 </div>
-                <div className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
-                  Across {analytics.totalSessions}{' '}
-                  {analytics.totalSessions === 1 ? 'session' : 'sessions'}
+                <div className="mt-1 text-xs text-slate-500 tabular-nums">
+                  Notes sung: {analytics.totalNotesSung}
                 </div>
               </div>
             </div>
@@ -195,14 +200,25 @@ export function ProgressView({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-lg font-semibold text-slate-900">
-                  Score Progression
+                  Your scores over time
                 </h2>
-                <span className="text-xs text-slate-500">
-                  Last {chartPoints.length}{' '}
-                  {chartPoints.length === 1 ? 'session' : 'sessions'} (0–100 scale)
-                </span>
+                {chartPoints.length >= MIN_TREND_SESSIONS && (
+                  <span className="text-xs text-slate-500">
+                    Last {chartPoints.length} lessons, out of 100
+                  </span>
+                )}
               </div>
 
+              {chartPoints.length < MIN_TREND_SESSIONS ? (
+                <div className="w-full rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center space-y-1">
+                  <p className="text-sm font-medium text-slate-800">
+                    Sing {MIN_TREND_SESSIONS} lessons to see your progress trend.
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {MIN_TREND_SESSIONS - chartPoints.length} more to go. Each lesson you finish adds a point here.
+                  </p>
+                </div>
+              ) : (
               <div className="w-full overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <svg
                   viewBox="0 0 640 190"
@@ -303,16 +319,17 @@ export function ProgressView({
                   })}
                 </svg>
               </div>
+              )}
             </div>
 
             {/* Per-Swara Mastery Breakdown */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-lg font-semibold text-slate-900">
-                  Accuracy by Swara
+                  How each swara is going
                 </h2>
                 <span className="text-xs text-slate-500">
-                  Tap any Swara to drill it in Pitch Lab
+                  Tap a swara to practise it in Free Sing
                 </span>
               </div>
 
@@ -355,7 +372,7 @@ export function ProgressView({
                       <div className="text-[11px] font-mono tabular-nums text-slate-500">
                         {hasData
                           ? `±${item.avgCents}¢ · ${item.attempts}×`
-                          : 'Not practiced'}
+                          : 'Not sung yet'}
                       </div>
                     </button>
                   );
@@ -366,7 +383,7 @@ export function ProgressView({
             {/* Recent Session Log */}
             <div className="space-y-3">
               <h2 className="font-display text-lg font-semibold text-slate-900">
-                Recent Sessions
+                Recent lessons
               </h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm">
@@ -374,8 +391,8 @@ export function ProgressView({
                     <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
                       <th className="py-2.5 pr-4">Date</th>
                       <th className="py-2.5 px-3">Lesson</th>
-                      <th className="py-2.5 px-3">Scale (Sa)</th>
-                      <th className="py-2.5 px-3 text-right">Avg. Error</th>
+                      <th className="py-2.5 px-3">Sa and difficulty</th>
+                      <th className="py-2.5 px-3 text-right">Closeness</th>
                       <th className="py-2.5 px-3 text-right">Steadiness</th>
                       <th className="py-2.5 pl-3 text-right">Score</th>
                     </tr>

@@ -177,7 +177,7 @@ export function FreePitchLabView({
               disabled={!liveReading.frequency}
               className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white text-blue-700 hover:bg-blue-50 disabled:text-slate-400 disabled:hover:bg-white transition-colors whitespace-nowrap"
             >
-              Match Sa
+              Find my Sa
             </button>
 
             <select

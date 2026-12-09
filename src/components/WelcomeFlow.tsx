@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Headphones, Mic, Volume2, X } from 'lucide-react';
-import { SHRUTI_OPTIONS, centsDifference, findClosestShrutiOption } from '../data/sargam';
+import { DEFAULT_SHRUTI, SHRUTI_OPTIONS, centsDifference, findClosestShrutiOption } from '../data/sargam';
 import { ShrutiOption } from '../types/music';
+import { HoldRing } from './HoldRing';
 
 interface WelcomeFlowProps {
   /** 0 = welcome, 1 = find your Sa, 2 = tips. */
@@ -219,18 +220,16 @@ export function WelcomeFlow({
 
               {!found && micActive && (
                 <div className="space-y-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                  <p className="text-sm font-semibold">
-                    Now hum or sing “aaa” at a relaxed, comfortable pitch.
-                  </p>
-                  <p className="text-xs text-slate-600">
-                    Not too high, not too low, like a calm “hmm” when you are thinking. Hold it
-                    for about 2 seconds.
-                  </p>
-                  <div className="h-3 rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-saffron-400 to-emerald-500 transition-[width] duration-150"
-                      style={{ width: `${Math.round(holdProgress * 100)}%` }}
-                    />
+                  <div className="flex items-center gap-4">
+                    <HoldRing progress={holdProgress} totalSec={HOLD_MS / 1000} />
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold">
+                        Hum or sing “aaa” at a relaxed, comfortable pitch.
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        Like a calm “hmm” when you are thinking. Keep it steady until the ring fills.
+                      </p>
+                    </div>
                   </div>
                   <p className="text-xs text-slate-500" aria-live="polite">
                     {liveFrequency ? 'Hearing you… keep it steady' : 'Listening…'}
@@ -307,7 +306,11 @@ export function WelcomeFlow({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {found ? 'Next' : `Skip (keep ${currentShruti.vocalRangeHint.toLowerCase()})`}
+                  {found
+                    ? 'Next'
+                    : currentShruti.id === DEFAULT_SHRUTI.id
+                      ? 'Skip, use a medium-low voice'
+                      : 'Skip, keep my current Sa'}
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>

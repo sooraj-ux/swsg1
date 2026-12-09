@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ListChecks,
   Mic,
   Music,
   Pause,
@@ -362,7 +363,7 @@ export function GuidedPracticeView({
                 onClick={onMatchVoiceToSa}
                 className="px-3 py-1.5 text-xs font-semibold rounded-full bg-white border border-amber-300 hover:bg-amber-100 whitespace-nowrap shrink-0"
               >
-                Fit Sa to my voice
+                Find my Sa
               </button>
             </div>
           )}
@@ -385,13 +386,14 @@ export function GuidedPracticeView({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-4 h-[3px] rounded bg-violet-300" aria-hidden="true" /> Your voice
+                <span className="inline-flex gap-0.5" aria-hidden="true">
+                  <span className="w-2 h-[3px] rounded bg-emerald-400" />
+                  <span className="w-2 h-[3px] rounded bg-rose-400" />
+                </span>
+                Your voice: green = in tune, red = off
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-4 h-2.5 rounded-sm border-y-2 border-saffron-400 bg-saffron-300/30" aria-hidden="true" /> Target: stay inside
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-4 h-[3px] rounded bg-emerald-400" aria-hidden="true" /> Green = in tune
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -634,10 +636,10 @@ export function GuidedPracticeView({
 
             {completedStats.length > 0 && (
               <details className="group">
-                <summary className="cursor-pointer list-none flex items-center justify-between text-sm font-semibold text-slate-800">
-                  Note by note
-                  <span className="text-xs font-normal text-slate-500 group-open:hidden">Show</span>
-                  <span className="text-xs font-normal text-slate-500 hidden group-open:inline">Hide</span>
+                <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-full border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400">
+                  <ListChecks className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="group-open:hidden">Show note-by-note</span>
+                  <span className="hidden group-open:inline">Hide note-by-note</span>
                 </summary>
                 <ul className="mt-2 divide-y divide-slate-100">
                   {completedStats.map((st) => (
@@ -673,7 +675,7 @@ export function GuidedPracticeView({
               >
                 <span className="font-semibold">Practise {weakestStat.swaraLabel} again</span>
                 <span className="block text-xs text-slate-600">
-                  Your lowest note this time ({weakestStat.overallScore}). Restarts the lesson from this note.
+                  Scored {weakestStat.overallScore} out of 100. Restarts the lesson from this note.
                 </span>
               </button>
             )}
@@ -766,7 +768,7 @@ export function GuidedPracticeView({
                 onClick={onOpenFindSa}
                 className="text-xs font-semibold text-blue-700 hover:underline whitespace-nowrap"
               >
-                Find it for me
+                Find my Sa
               </button>
             </div>
             <ShrutiPicker shruti={shruti} onChange={onChangeShruti} onPreview={onPreviewSa} />
