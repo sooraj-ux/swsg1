@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Headphones, Mic, Volume2, X } from 'lucide-react';
-import { DEFAULT_SHRUTI, SHRUTI_OPTIONS, centsDifference, findClosestShrutiOption } from '../data/sargam';
+import { DEFAULT_SHRUTI, SHRUTI_OPTIONS } from '../data/sargam';
+import { HUM_HOLD_MS, useHumToSa } from '../hooks/useHumToSa';
 import { ShrutiOption } from '../types/music';
 import { HoldRing } from './HoldRing';
 
@@ -20,7 +21,6 @@ interface WelcomeFlowProps {
   onStartFirstLesson: () => void;
 }
 
-const HOLD_MS = 1500;
 
 /** Mini picture of the pitch screen: a wavy voice line settling between two gold lines. */
 function PitchPicture() {
@@ -62,44 +62,19 @@ export function WelcomeFlow({
   onStartFirstLesson,
 }: WelcomeFlowProps) {
   const [step, setStep] = useState(initialStep);
-  const [found, setFound] = useState<ShrutiOption | null>(null);
-  const [holdProgress, setHoldProgress] = useState(0);
-  const samplesRef = useRef<Array<{ t: number; f: number }>>([]);
-
-  // Listen for a steady hum on the "find your Sa" step.
-  useEffect(() => {
-    if (step !== 1 || found || !micActive) return;
-    const now = performance.now();
-    if (!liveFrequency) {
-      samplesRef.current = [];
-      setHoldProgress(0);
-      return;
-    }
-    const samples = samplesRef.current;
-    samples.push({ t: now, f: liveFrequency });
-    // Restart if the voice jumps more than ~60 cents away from where the hum began.
-    if (Math.abs(centsDifference(liveFrequency, samples[0].f)) > 60) {
-      samplesRef.current = [{ t: now, f: liveFrequency }];
-      setHoldProgress(0);
-      return;
-    }
-    const elapsed = now - samples[0].t;
-    setHoldProgress(Math.min(1, elapsed / HOLD_MS));
-    if (elapsed >= HOLD_MS) {
-      const sorted = samples.map((s) => s.f).sort((a, b) => a - b);
-      const median = sorted[Math.floor(sorted.length / 2)];
-      const match = findClosestShrutiOption(median);
-      setFound(match);
+  const handleFound = useCallback(
+    (match: ShrutiOption) => {
       onSetShruti(match);
       onPlayTone(match.frequency);
-    }
-  }, [step, found, micActive, liveFrequency, liveTimestamp, onSetShruti, onPlayTone]);
-
-  const resetFind = () => {
-    samplesRef.current = [];
-    setHoldProgress(0);
-    setFound(null);
-  };
+    },
+    [onSetShruti, onPlayTone]
+  );
+  const {
+    progress: holdProgress,
+    found,
+    setFound,
+    reset: resetFind,
+  } = useHumToSa(step === 1 && micActive, liveFrequency, liveTimestamp, handleFound);
 
   const pickManual = (id: string) => {
     const opt = SHRUTI_OPTIONS.find((o) => o.id === id);
@@ -221,7 +196,7 @@ export function WelcomeFlow({
               {!found && micActive && (
                 <div className="space-y-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="flex items-center gap-4">
-                    <HoldRing progress={holdProgress} totalSec={HOLD_MS / 1000} />
+                    <HoldRing progress={holdProgress} totalSec={HUM_HOLD_MS / 1000} />
                     <div className="space-y-1">
                       <p className="text-sm font-semibold">
                         Hum or sing “aaa” at a relaxed, comfortable pitch.

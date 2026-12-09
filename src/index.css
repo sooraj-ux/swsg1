@@ -100,3 +100,20 @@ input[type="range"] {
 summary::-webkit-details-marker {
   display: none;
 }
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='animate-[sheet-in'] {
+    animation: none;
+  }
+}
