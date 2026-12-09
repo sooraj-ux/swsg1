@@ -13,6 +13,9 @@ export class SoundEngine {
   private droneActive = false;
   private droneVolume = 0.22;
 
+  // Sing-along (unison) tone: a soft, sustained copy of the target note
+  private singAlong: { oscs: OscillatorNode[]; master: GainNode; filter: BiquadFilterNode } | null = null;
+
   private ensureContext(): AudioContext {
     if (!this.audioCtx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -234,12 +237,78 @@ export class SoundEngine {
     }, 180);
   }
 
+  /**
+   * Starts a soft, sustained harmonium-like tone on the target note, so a beginner
+   * can sing along while finding the pitch. Replaces any sing-along already playing.
+   */
+  startSingAlong(frequency: number, volume = 0.085): void {
+    this.stopSingAlong(0.05);
+    const ctx = this.ensureContext();
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(2000, frequency * 5), now);
+    filter.Q.value = 0.7;
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.linearRampToValueAtTime(volume, now + 0.25);
+    filter.connect(master);
+    master.connect(ctx.destination);
+
+    const partials: Array<{ mult: number; amp: number; type: OscillatorType; detune: number }> = [
+      { mult: 1, amp: 0.7, type: 'triangle', detune: 0 },
+      { mult: 1, amp: 0.18, type: 'sawtooth', detune: 2 },
+      { mult: 2, amp: 0.2, type: 'sine', detune: -1 },
+      { mult: 3, amp: 0.07, type: 'sine', detune: 0 },
+    ];
+    const oscs = partials.map((p) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = p.type;
+      osc.frequency.setValueAtTime(frequency * p.mult, now);
+      osc.detune.setValueAtTime(p.detune, now);
+      g.gain.value = p.amp;
+      osc.connect(g);
+      g.connect(filter);
+      osc.start(now);
+      return osc;
+    });
+    this.singAlong = { oscs, master, filter };
+  }
+
+  isSingAlongPlaying(): boolean {
+    return this.singAlong !== null;
+  }
+
+  /** Fades the sing-along tone out smoothly over roughly `fadeSec`. */
+  stopSingAlong(fadeSec = 0.6): void {
+    const current = this.singAlong;
+    if (!current || !this.audioCtx) return;
+    this.singAlong = null;
+    const now = this.audioCtx.currentTime;
+    current.master.gain.cancelScheduledValues(now);
+    current.master.gain.setTargetAtTime(0.0001, now, Math.max(0.01, fadeSec / 4));
+    window.setTimeout(() => {
+      for (const osc of current.oscs) {
+        try {
+          osc.stop();
+          osc.disconnect();
+        } catch {
+          // Ignore already stopped oscillators
+        }
+      }
+      current.master.disconnect();
+      current.filter.disconnect();
+    }, fadeSec * 1000 + 120);
+  }
+
   isDroneActive(): boolean {
     return this.droneActive;
   }
 
   dispose(): void {
     this.stopActiveReference();
+    this.stopSingAlong(0.01);
     this.stopDrone();
     if (this.audioCtx) {
       void this.audioCtx.close();
