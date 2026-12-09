@@ -129,6 +129,7 @@ Every push to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows
 
 The Android app wraps this same web app with [Capacitor](https://capacitorjs.com), so every feature lands on both. The website and its GitHub Pages deploy are unchanged.
 
-- Every push and pull request runs **Build Android app** in the Actions tab. Open the run and download **SwaraLine-debug-apk** under *Artifacts*.
-- To install it, unzip the download, copy the `.apk` to your phone, open it, and allow installs from that source when Android asks.
+- **Download:** https://github.com/sooraj-ux/swsg1/releases/latest/download/SwaraLine.apk always gives the newest version. Every merge to `main` publishes a new one on the [Releases page](https://github.com/sooraj-ux/swsg1/releases).
+- Open the `.apk` on your phone and allow installs from your browser when Android asks. New versions install over the old one and keep your progress.
+- Pull requests also build an APK, which you can download from the run's *Artifacts* in the Actions tab (in a browser, signed in).
 - To build locally (needs Node 24+, JDK 21 and Android Studio): `npm run android:sync`, then `npx cap open android`.

@@ -13,8 +13,10 @@ android {
     defaultConfig {
         applicationId "io.github.soorajux.swaraline"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Each CI build gets a higher version number so phones accept it as an update.
+        def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+        versionCode runNumber
+        versionName "0.1.${runNumber}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,7 +24,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // A fixed key for test builds, so a new APK installs over the old one
+    // (keeping your saved progress). It is deliberately public, like Android's own
+    // debug key; a private key kept in GitHub secrets is needed before the Play Store.
+    signingConfigs {
+        test {
+            storeFile file("swaraline-test.keystore")
+            storePassword "android"
+            keyAlias "swaraline"
+            keyPassword "android"
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.test
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
