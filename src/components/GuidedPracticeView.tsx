@@ -394,7 +394,7 @@ export function GuidedPracticeView({
                 <span className="w-4 h-[3px] rounded bg-emerald-400" aria-hidden="true" /> Green = in tune
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div role="group" aria-label="How much to show" className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-full">
                 {(['focused', 'octave'] as const).map((mode) => (
                   <button

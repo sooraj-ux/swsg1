@@ -39,7 +39,7 @@ export function SargamChartView({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="inline-flex max-w-full overflow-x-auto items-center gap-1 p-1 bg-slate-100 rounded-lg">
             {SHRUTI_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
