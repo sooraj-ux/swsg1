@@ -50,7 +50,22 @@ import {
   loadProgressHistory,
   saveSessionRecord,
 } from './utils/progressStore';
-import { NoteFrame, analyzeNote } from './utils/noteScoring';
+import { HoldState, NoteFrame, advanceHold, analyzeNote } from './utils/noteScoring';
+import {
+  GRADUATION_DAYS_NEEDED,
+  GRADUATION_MIN_TIME_IN_BAND,
+  presetForDifficulty,
+} from './data/sargam';
+import {
+  clearLessonProgress,
+  computeLessonStatuses,
+  loadLessonProgress,
+  nextUpLesson,
+  recordGraduationPass,
+  recordLessonScore,
+  todayKey,
+} from './utils/lessonProgress';
+import { GraduationSummary } from './components/GuidedPracticeView';
 
 const INITIAL_READING: PitchReading = {
   frequency: null,
@@ -62,6 +77,24 @@ const INITIAL_READING: PitchReading = {
   centsFromNearest: null,
   westernNoteName: null,
 };
+
+/** How long the learner must sit inside the band before the sing-along tone fades. */
+const SING_ALONG_FADE_AFTER_SEC = 0.3;
+/** Off the note this long on Ri or Ni (while singing) before the vowel tip appears. */
+const STRUGGLE_TIP_AFTER_SEC = 4;
+/** Quiet gap after the reference note, used to measure how loud our own sounds are in the mic. */
+const LEAK_MEASURE_MS = 320;
+/** The voice must be this many times louder than our own drone / sing-along leaking into the mic. */
+const LEAK_GATE_FACTOR = 2.2;
+
+/** The lesson to open on: the first one not yet complete. */
+function initialLesson(): PracticeExercise {
+  try {
+    return nextUpLesson(computeLessonStatuses(loadLessonProgress(), loadProgressHistory())).lesson;
+  } catch {
+    return PRACTICE_EXERCISES[0];
+  }
+}
 
 const INITIAL_TELEMETRY: DspTelemetry = {
   sampleRate: 44100,
@@ -97,14 +130,30 @@ export default function App() {
   const [autoStartLesson, setAutoStartLesson] = useState(false);
   // Restore the Sa from the last visit (defaults to D3, 146.8 Hz)
   const [shruti, setShruti] = useState<ShrutiOption>(loadSavedShruti);
-  const [tuning, setTuning] = useState<TuningSystem>('equal');
-  const [toleranceId, setToleranceId] = useState<TolerancePresetId>('standard');
+  // The lesson to open on (computed once), so difficulty and sing-along can match it.
+  const [startLesson] = useState<PracticeExercise>(initialLesson);
+  // Just intonation by default: pure 3:2 Pa and 4:3 Ma blend with the tanpura.
+  const [tuning, setTuning] = useState<TuningSystem>('just');
+  const [toleranceId, setToleranceId] = useState<TolerancePresetId>(() =>
+    presetForDifficulty(startLesson.difficulty)
+  );
   const [holdDurationSec, setHoldDurationSec] = useState<number>(1.5);
   const [viewMode, setViewMode] = useState<'focused' | 'octave'>('focused');
 
-  // Drone state
-  const [droneActive, setDroneActive] = useState<boolean>(false);
-  const [droneVolume, setDroneVolume] = useState<number>(0.22);
+  // Drone state. On by default at a gentle level; it starts sounding after the
+  // first tap or key press (browsers block audio before that).
+  const [droneActive, setDroneActive] = useState<boolean>(true);
+  const [droneVolume, setDroneVolume] = useState<number>(0.14);
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  // Free Sing keeps its own drone switch, off by default as before (lessons
+  // measure the drone's loudness in the mic; free singing has no pause to do so).
+  const [labDroneOn, setLabDroneOn] = useState(false);
+  // Sing-along (unison) tone: on for Easy lessons by default.
+  const [singAlongEnabled, setSingAlongEnabled] = useState<boolean>(startLesson.singAlongDefault);
+  const [struggling, setStruggling] = useState(false);
+  const [lessonProgress, setLessonProgress] = useState(loadLessonProgress);
+  const [graduationAttempt, setGraduationAttempt] =
+    useState<GraduationSummary['lastAttempt']>(null);
 
   // Microphone & virtual voice state
   const [micActive, setMicActive] = useState<boolean>(false);
@@ -115,7 +164,7 @@ export default function App() {
   const [virtualSinging, setVirtualSinging] = useState<boolean>(false);
 
   // Guided Practice state
-  const [exercise, setExercise] = useState<PracticeExercise>(PRACTICE_EXERCISES[0]);
+  const [exercise, setExercise] = useState<PracticeExercise>(startLesson);
   const [stepIndex, setStepIndex] = useState<number>(0);
   const [phase, setPhase] = useState<PracticePhase>('idle');
   const [completedStats, setCompletedStats] = useState<CompletedNoteStat[]>([]);
@@ -142,6 +191,13 @@ export default function App() {
   const liveAlignmentRef = useRef<PitchAlignment>('silent');
   const holdProgressRef = useRef<number>(0);
   const holdElapsedRef = useRef<number>(0);
+  const holdOutForRef = useRef<number>(0);
+  // Sing-along tone and the loudness of our own sounds as heard by the mic
+  const singAlongActiveRef = useRef(false);
+  const inZoneStreakRef = useRef(0);
+  const offNoteSecRef = useRef(0);
+  const leakRmsRef = useRef(0);
+  const leakSamplesRef = useRef<number[] | null>(null);
   // Every voiced frame of the current note (in tune or not), for scoring
   const noteFramesRef = useRef<NoteFrame[]>([]);
   const completedStatsRef = useRef<CompletedNoteStat[]>([]);
@@ -160,9 +216,27 @@ export default function App() {
 
   // Derived Sargam scale & active targets
   const scale = useMemo(() => buildSargamScale(shruti, tuning), [shruti, tuning]);
-  const toleranceCents = useMemo(
+  const presetCents = useMemo(
     () => TOLERANCE_PRESETS.find((p) => p.id === toleranceId)?.cents ?? 25,
     [toleranceId]
+  );
+  const isGraduation = exercise.mode === 'graduation';
+  // The graduation test has a fixed band; every other lesson follows the Difficulty setting.
+  const toleranceCents =
+    activeView === 'practice' && isGraduation ? exercise.toleranceCents : presetCents;
+  const effectiveHoldSec = exercise.holdSeconds ?? holdDurationSec;
+  const lessonStatuses = useMemo(
+    () => computeLessonStatuses(lessonProgress, sessionHistory),
+    [lessonProgress, sessionHistory]
+  );
+  const graduationSummary = useMemo<GraduationSummary>(
+    () => ({
+      daysPassed: lessonProgress.graduationDays.length,
+      daysNeeded: GRADUATION_DAYS_NEEDED,
+      passedToday: lessonProgress.graduationDays.includes(todayKey()),
+      lastAttempt: graduationAttempt,
+    }),
+    [lessonProgress, graduationAttempt]
   );
 
   const practiceTargetSwara = useMemo(() => {
@@ -178,30 +252,24 @@ export default function App() {
   }, [labSwaraId, liveReading.nearestSwara, scale]);
 
   // Keep latest values in a ref for the 60fps RAF pitch-sampling loop
-  const loopStateRef = useRef({
+  // Easy (±40¢ or wider) gets the forgiving hold; the graduation test never does.
+  const forgivingHold = !isGraduation && toleranceCents >= 40;
+  const loopSnapshot = {
     activeView,
     scale,
     shruti,
     practiceTargetSwara,
     labSwaraId,
     toleranceCents,
-    holdDurationSec,
+    holdDurationSec: effectiveHoldSec,
+    forgivingHold,
     phase,
     exercise,
     stepIndex,
-  });
-  loopStateRef.current = {
-    activeView,
-    scale,
-    shruti,
-    practiceTargetSwara,
-    labSwaraId,
-    toleranceCents,
-    holdDurationSec,
-    phase,
-    exercise,
-    stepIndex,
+    singAlongEnabled,
   };
+  const loopStateRef = useRef(loopSnapshot);
+  loopStateRef.current = loopSnapshot;
 
   // Cleanup audio contexts on unmount
   useEffect(() => {
@@ -273,12 +341,47 @@ export default function App() {
     saveShruti(shruti);
   }, [shruti]);
 
-  // Keep Tanpura drone in sync with Shruti changes
+  // Browsers only allow sound after the first tap or key press.
   useEffect(() => {
-    if (droneActive) {
+    if (audioUnlocked) return;
+    const unlock = () => setAudioUnlocked(true);
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [audioUnlocked]);
+
+  // The tanpura plays during Lessons (on by default) and in Free Sing when switched
+  // on there, and follows the chosen Sa. It stays quiet while the walkthrough is
+  // open, so the hum detector hears only the learner.
+  const droneShouldPlay =
+    audioUnlocked &&
+    welcomeStep === null &&
+    ((activeView === 'practice' && droneActive) || (activeView === 'lab' && labDroneOn));
+  useEffect(() => {
+    if (droneShouldPlay) {
       soundRef.current?.startDrone(shruti.frequency, droneVolume);
+    } else {
+      soundRef.current?.stopDrone();
     }
-  }, [shruti, droneActive, droneVolume]);
+    // Volume changes are applied directly by handleChangeDroneVolume.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shruti, droneShouldPlay]);
+
+  const stopSingAlong = useCallback((fadeSec = 0.6) => {
+    singAlongActiveRef.current = false;
+    soundRef.current?.stopSingAlong(fadeSec);
+  }, []);
+
+  /** Plays the target softly while the learner searches for it (when switched on). */
+  const startSingAlongFor = useCallback((frequency: number) => {
+    inZoneStreakRef.current = 0;
+    if (!loopStateRef.current.singAlongEnabled) return;
+    soundRef.current?.startSingAlong(frequency);
+    singAlongActiveRef.current = true;
+  }, []);
 
   const clearPendingTransitions = useCallback(() => {
     sessionTokenRef.current += 1;
@@ -287,13 +390,18 @@ export default function App() {
       advanceTimerRef.current = null;
     }
     soundRef.current?.stopActiveReference();
-  }, []);
+    stopSingAlong(0.15);
+    leakSamplesRef.current = null;
+  }, [stopSingAlong]);
 
   const resetHoldTracker = useCallback(() => {
     holdElapsedRef.current = 0;
+    holdOutForRef.current = 0;
     holdProgressRef.current = 0;
+    offNoteSecRef.current = 0;
     noteFramesRef.current = [];
     setHoldSecondsElapsed(0);
+    setStruggling(false);
   }, []);
 
   const discardTake = useCallback(() => {
@@ -380,16 +488,35 @@ export default function App() {
         setVirtualFreq(swara.frequency * 0.96);
       }
 
-      await soundRef.current?.playReferenceTone(swara.frequency, 1.4);
+      // Connected pairs: hear both notes of the pair, then sing them in one breath.
+      const pairPartner =
+        ex.mode === 'connected_pairs' && targetIdx % 2 === 0 && targetIdx + 1 < ex.steps.length
+          ? getSwaraById(currentScale, ex.steps[targetIdx + 1])
+          : null;
+      if (pairPartner) {
+        await soundRef.current?.playReferenceTone(swara.frequency, 1.0);
+        if (sessionTokenRef.current !== token) return;
+        await soundRef.current?.playReferenceTone(pairPartner.frequency, 1.0);
+      } else {
+        await soundRef.current?.playReferenceTone(swara.frequency, 1.4);
+      }
 
       if (sessionTokenRef.current !== token) return;
 
+      // Start the sing-along, then listen briefly to how loud our own sounds
+      // (drone + sing-along) are in the mic, before the learner's turn.
+      startSingAlongFor(swara.frequency);
+      leakSamplesRef.current = [];
       advanceTimerRef.current = window.setTimeout(() => {
         if (sessionTokenRef.current !== token) return;
+        const samples = leakSamplesRef.current ?? [];
+        leakSamplesRef.current = null;
+        // The quietest moment is the best guess of "only our sounds, no voice".
+        leakRmsRef.current = samples.length > 0 ? Math.min(...samples) : 0;
         setPhase('singing');
-      }, 180);
+      }, LEAK_MEASURE_MS);
     },
-    [clearPendingTransitions, resetHoldTracker]
+    [clearPendingTransitions, resetHoldTracker, startSingAlongFor]
   );
 
   // Triggered inside RAF loop when user completes holding a Swara cleanly
@@ -429,11 +556,34 @@ export default function App() {
     completedStatsRef.current = nextStats;
     setCompletedStats(nextStats);
 
+    const nextIdx = curIdx + 1;
+
+    // Connected pairs: after the first note of a pair, go straight on to the
+    // second without a chime or a Listen pause, so it is sung in one breath.
+    if (curEx.mode === 'connected_pairs' && curIdx % 2 === 0 && nextIdx < curEx.steps.length) {
+      const partner = getSwaraById(curScale, curEx.steps[nextIdx]);
+      holdElapsedRef.current = 0;
+      holdOutForRef.current = 0;
+      holdProgressRef.current = 0;
+      offNoteSecRef.current = 0;
+      noteFramesRef.current = [];
+      // Point the loop at the new target now, before React re-renders.
+      loopStateRef.current = {
+        ...loopStateRef.current,
+        stepIndex: nextIdx,
+        practiceTargetSwara: partner,
+      };
+      setStepIndex(nextIdx);
+      setHoldSecondsElapsed(0);
+      if (loopStateRef.current.singAlongEnabled) startSingAlongFor(partner.frequency);
+      return;
+    }
+
+    stopSingAlong(0.2);
     soundRef.current?.playSuccessChime(swara.frequency);
     setPhase('note_complete');
 
     const token = ++sessionTokenRef.current;
-    const nextIdx = curIdx + 1;
 
     if (nextIdx >= curEx.steps.length) {
       // Persist completed session score for improvement tracking
@@ -445,6 +595,25 @@ export default function App() {
       );
       const updatedHistory = saveSessionRecord(record);
       setSessionHistory(updatedHistory);
+
+      if (curEx.mode === 'graduation') {
+        // Pass = every note held, each inside the band at least 80% of the time.
+        const allSung = nextStats.length === curEx.steps.length;
+        const weakest = nextStats.reduce<CompletedNoteStat | null>(
+          (w, st) => (w === null || st.timeInBandPct < w.timeInBandPct ? st : w),
+          null
+        );
+        const passed =
+          allSung && weakest !== null && weakest.timeInBandPct >= GRADUATION_MIN_TIME_IN_BAND;
+        setGraduationAttempt({
+          passed,
+          weakest: weakest ? { label: weakest.swaraLabel, pct: weakest.timeInBandPct } : null,
+        });
+        const afterScore = recordLessonScore(curEx.id, record.overallScore);
+        setLessonProgress(passed ? recordGraduationPass() : afterScore);
+      } else {
+        setLessonProgress(recordLessonScore(curEx.id, record.overallScore));
+      }
 
       advanceTimerRef.current = window.setTimeout(() => {
         if (sessionTokenRef.current !== token) return;
@@ -471,7 +640,21 @@ export default function App() {
       lastFrameTime = now;
 
       const tracker = trackerRef.current!;
-      const sample = tracker.samplePitch();
+      const sample = { ...tracker.samplePitch() };
+      const fromMic = tracker.getSourceMode() === 'microphone';
+      // While measuring, collect how loud our own drone / sing-along is in the mic.
+      if (leakSamplesRef.current && fromMic) leakSamplesRef.current.push(sample.rms);
+      // Ignore sound that is no louder than our own drone or sing-along leaking
+      // into the mic, so the app can't hear itself and count it as singing.
+      const ourSoundPlaying =
+        fromMic && (singAlongActiveRef.current || soundRef.current?.isDroneActive());
+      if (
+        ourSoundPlaying &&
+        sample.frequency !== null &&
+        sample.rms < Math.min(0.035, leakRmsRef.current * LEAK_GATE_FACTOR)
+      ) {
+        sample.frequency = null;
+      }
       const {
         activeView: curView,
         scale: curScale,
@@ -569,14 +752,25 @@ export default function App() {
         if (centsDiff !== null) {
           noteFramesRef.current.push({ t: now, cents: centsDiff });
         }
-        if (isInTune && centsDiff !== null) {
-          holdElapsedRef.current += dtSec;
-        } else {
-          holdElapsedRef.current = Math.max(
-            0,
-            holdElapsedRef.current - dtSec * 0.45
-          );
+        const inTuneNow = isInTune && centsDiff !== null;
+        const hold: HoldState = advanceHold(
+          { elapsed: holdElapsedRef.current, outFor: holdOutForRef.current },
+          inTuneNow,
+          dtSec,
+          loopStateRef.current.forgivingHold
+        );
+        holdElapsedRef.current = hold.elapsed;
+        holdOutForRef.current = hold.outFor;
+
+        // Sing-along fades once the learner has found the note for a moment.
+        inZoneStreakRef.current = inTuneNow ? inZoneStreakRef.current + dtSec : 0;
+        if (singAlongActiveRef.current && inZoneStreakRef.current >= SING_ALONG_FADE_AFTER_SEC) {
+          singAlongActiveRef.current = false;
+          soundRef.current?.stopSingAlong(0.6);
         }
+
+        // Voiced but off the note: count towards the vowel tip on Ri and Ni.
+        if (!inTuneNow && centsDiff !== null) offNoteSecRef.current += dtSec;
 
         const progress = Math.min(1, holdElapsedRef.current / curHoldDur);
         holdProgressRef.current = progress;
@@ -615,6 +809,12 @@ export default function App() {
         );
         setOctaveHint(suppressForReference ? null : octHint);
         setHoldSecondsElapsed(Math.round(holdElapsedRef.current * 10) / 10);
+        setStruggling(
+          curView === 'practice' &&
+            curPhase === 'singing' &&
+            (curPracticeTarget.id === 'Ri' || curPracticeTarget.id === 'Ni') &&
+            offNoteSecRef.current >= STRUGGLE_TIP_AFTER_SEC
+        );
         // Engine stats are only displayed on the Engine tab.
         if (curView === 'engine') {
           setTelemetry(tracker.getTelemetry());
@@ -689,15 +889,36 @@ export default function App() {
       setExercise(nextEx);
       setStepIndex(0);
       setCompletedStats([]);
+      setGraduationAttempt(null);
       setPhase('idle');
+      // Each lesson opens at its own difficulty, with sing-along on for Easy ones.
+      setToleranceId(presetForDifficulty(nextEx.difficulty));
+      setSingAlongEnabled(nextEx.singAlongDefault);
+      loopStateRef.current = { ...loopStateRef.current, singAlongEnabled: nextEx.singAlongDefault };
     },
     [clearPendingTransitions, resetHoldTracker, discardTake]
   );
 
+  /** Changing difficulty also resets sing-along to its default for that level. */
+  const handleChangeTolerance = useCallback((id: TolerancePresetId) => {
+    setToleranceId(id);
+    setSingAlongEnabled(id === 'relaxed');
+  }, []);
+
+  const handleToggleSingAlong = useCallback(() => {
+    setSingAlongEnabled((on) => {
+      if (on) {
+        singAlongActiveRef.current = false;
+        soundRef.current?.stopSingAlong(0.3);
+      }
+      return !on;
+    });
+  }, []);
+
   const handleNextExercise = useCallback(() => {
     const currentIdx = PRACTICE_EXERCISES.findIndex((e) => e.id === exercise.id);
     const nextEx =
-      PRACTICE_EXERCISES[(currentIdx + 1) % PRACTICE_EXERCISES.length];
+      PRACTICE_EXERCISES[Math.min(currentIdx + 1, PRACTICE_EXERCISES.length - 1)];
     handleSelectExercise(nextEx);
     void playStepReferenceAndListen(0, nextEx, scale);
   }, [exercise.id, handleSelectExercise, playStepReferenceAndListen, scale]);
@@ -709,15 +930,16 @@ export default function App() {
     [playStepReferenceAndListen, exercise, scale]
   );
 
+  // The drone effect above starts and stops the sound.
   const handleToggleDrone = useCallback(() => {
-    if (droneActive) {
-      soundRef.current?.stopDrone();
-      setDroneActive(false);
-    } else {
-      soundRef.current?.startDrone(shruti.frequency, droneVolume);
-      setDroneActive(true);
-    }
-  }, [droneActive, shruti.frequency, droneVolume]);
+    setAudioUnlocked(true);
+    setDroneActive((on) => !on);
+  }, []);
+
+  const handleToggleLabDrone = useCallback(() => {
+    setAudioUnlocked(true);
+    setLabDroneOn((on) => !on);
+  }, []);
 
   const handleChangeDroneVolume = useCallback((vol: number) => {
     setDroneVolume(vol);
@@ -750,6 +972,7 @@ export default function App() {
     try {
       const result = importProgressBackup(fileText);
       setSessionHistory(result.sessions);
+      setLessonProgress(loadLessonProgress());
       const savedSa = SHRUTI_OPTIONS.find((o) => o.id === result.shrutiId);
       if (savedSa) setShruti(savedSa);
       const lessons = result.added === 1 ? '1 lesson' : `${result.added} lessons`;
@@ -768,6 +991,7 @@ export default function App() {
 
   const handleClearHistory = useCallback(() => {
     setSessionHistory(clearProgressHistory());
+    setLessonProgress(clearLessonProgress());
   }, []);
 
   const handlePracticeSwaraInLab = useCallback(
@@ -871,8 +1095,8 @@ export default function App() {
             targetSwara={practiceTargetSwara}
             toleranceId={toleranceId}
             toleranceCents={toleranceCents}
-            onChangeTolerance={setToleranceId}
-            holdDurationSec={holdDurationSec}
+            onChangeTolerance={handleChangeTolerance}
+            holdDurationSec={effectiveHoldSec}
             onChangeHoldDuration={setHoldDurationSec}
             viewMode={viewMode}
             onChangeViewMode={setViewMode}
@@ -905,6 +1129,11 @@ export default function App() {
             liveSemitoneRef={liveSemitoneRef}
             liveAlignmentRef={liveAlignmentRef}
             holdProgressRef={holdProgressRef}
+            lessonStatuses={lessonStatuses}
+            singAlongEnabled={singAlongEnabled}
+            onToggleSingAlong={handleToggleSingAlong}
+            struggling={struggling}
+            graduation={graduationSummary}
           />
         )}
 
@@ -922,8 +1151,8 @@ export default function App() {
             toleranceId={toleranceId}
             toleranceCents={toleranceCents}
             onChangeTolerance={setToleranceId}
-            droneActive={droneActive}
-            onToggleDrone={handleToggleDrone}
+            droneActive={labDroneOn}
+            onToggleDrone={handleToggleLabDrone}
             onPlaySwaraTone={handlePlaySwaraTone}
             liveReading={liveReading}
             liveAlignment={liveAlignment}

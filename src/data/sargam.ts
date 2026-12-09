@@ -5,6 +5,7 @@ import {
   SwaraId,
   SwaraNote,
   TolerancePreset,
+  TolerancePresetId,
   TuningSystem,
 } from '../types/music';
 
@@ -208,59 +209,176 @@ export const TOLERANCE_PRESETS: TolerancePreset[] = [
   },
 ];
 
-// Lessons follow the traditional Carnatic order. Ṡa (SaHigh) is upper Sa.
+// Lessons follow the traditional Carnatic order, all in raga Mayamalavagowla.
+// Fixed notes (Sa, Pa) come first so the ear has anchors before the moving notes.
+// Ṡa (SaHigh) is upper Sa. Lesson ids from v0.1 are kept where the content is the
+// same, so old scores still count towards completion.
+const R1_TIP = 'Try humming “Mmm” or singing “Aaa” if “Ri” feels tight.';
+
 export const PRACTICE_EXERCISES: PracticeExercise[] = [
   {
+    id: 'meet-sa',
+    order: 1,
+    title: 'Meet your Sa',
+    subtitle: 'Your home note, three times. The note keeps playing softly until you find it.',
+    difficulty: 'easy',
+    toleranceCents: 40,
+    mode: 'standard',
+    singAlongDefault: true,
+    unlockThreshold: 70,
+    steps: ['Sa', 'Sa', 'Sa'],
+    countLabel: '3 holds',
+    contextTips: {
+      Sa: 'Sing a long, easy “Saaa”. If the line is far away, hum along with the soft note until it turns green.',
+    },
+  },
+  {
+    id: 'swara-sadhana',
+    order: 2,
+    title: 'Steady anchors',
+    subtitle: 'Breath control · Sa, Pa and upper Sa, the notes that never move',
+    difficulty: 'easy',
+    toleranceCents: 40,
+    mode: 'standard',
+    singAlongDefault: true,
+    unlockThreshold: 70,
+    steps: ['Sa', 'Pa', 'SaHigh', 'Pa', 'Sa'],
+    countLabel: '5 notes',
+    contextTips: {
+      Pa: 'Pa never moves in any raga. Lock it in and it will anchor every other note.',
+      SaHigh: 'Upper Sa is the same note as Sa, one step higher. Open your mouth a little taller, not wider.',
+    },
+  },
+  {
     id: 'sa-ri-ga-ma',
-    number: '01',
-    title: 'First steps: Sa Ri Ga Ma',
-    subtitle: 'Your first four notes, going up one at a time',
-    difficulty: 'Beginner',
+    order: 3,
+    title: 'First four notes',
+    subtitle: 'Sa Ri Ga Ma: a small step up to Ri, then a wider jump to Ga',
+    difficulty: 'easy',
+    toleranceCents: 40,
+    mode: 'standard',
+    singAlongDefault: true,
+    unlockThreshold: 70,
     steps: ['Sa', 'Ri', 'Ga', 'Ma'],
+    countLabel: '4 notes',
+    contextTips: {
+      Ri: R1_TIP,
+      Ga: 'Ga is a wider jump from Ri than Ri was from Sa. Hear it in your head first.',
+    },
+  },
+  {
+    id: 'connected-pairs',
+    order: 4,
+    title: 'Connected pairs',
+    subtitle: 'Smooth transitions · two notes in one breath, no pause between them',
+    difficulty: 'easy',
+    toleranceCents: 40,
+    holdSeconds: 1.0,
+    mode: 'connected_pairs',
+    singAlongDefault: true,
+    unlockThreshold: 70,
+    steps: ['Sa', 'Ri', 'Ri', 'Ga', 'Ga', 'Ma', 'Ma', 'Pa'],
+    countLabel: '4 pairs',
+    contextTips: {
+      Ri: R1_TIP,
+    },
   },
   {
     id: 'arohanam',
-    number: '02',
-    title: 'The full scale going up',
-    subtitle: 'All eight notes, from Sa up to upper Sa (arohanam)',
-    difficulty: 'Beginner',
+    order: 5,
+    title: 'Climbing to upper Sa',
+    subtitle: 'All eight notes going up (arohanam)',
+    difficulty: 'easy',
+    toleranceCents: 40,
+    mode: 'standard',
+    singAlongDefault: true,
+    unlockThreshold: 70,
     steps: ['Sa', 'Ri', 'Ga', 'Ma', 'Pa', 'Da', 'Ni', 'SaHigh'],
+    countLabel: '8 notes',
+    contextTips: {
+      Ri: R1_TIP,
+      Pa: 'Pa–Da–Ni–Sa has the exact same spacing as Sa–Ri–Ga–Ma. Sing it with the same shape.',
+      Da: 'Pa–Da–Ni–Sa has the exact same spacing as Sa–Ri–Ga–Ma. Sing it with the same shape.',
+      Ni: 'Pa–Da–Ni–Sa has the exact same spacing as Sa–Ri–Ga–Ma. Sing it with the same shape.',
+      SaHigh: 'Pa–Da–Ni–Sa has the exact same spacing as Sa–Ri–Ga–Ma. Sing it with the same shape.',
+    },
   },
   {
     id: 'sarali-1',
-    number: '03',
+    order: 6,
     title: 'Sarali varisai 1',
     subtitle: 'Up to upper Sa and back down (arohanam and avarohanam)',
-    difficulty: 'Intermediate',
+    difficulty: 'medium',
+    toleranceCents: 25,
+    mode: 'standard',
+    singAlongDefault: false,
+    unlockThreshold: 70,
     steps: [
       'Sa', 'Ri', 'Ga', 'Ma', 'Pa', 'Da', 'Ni', 'SaHigh',
       'SaHigh', 'Ni', 'Da', 'Pa', 'Ma', 'Ga', 'Ri', 'Sa',
     ],
+    countLabel: '16 notes',
+    contextTips: { Ri: R1_TIP },
+    stepTips: {
+      8: 'Coming down now. Keep your breath steady so the notes don’t sink flat.',
+      9: 'Coming down now. Keep your breath steady so the notes don’t sink flat.',
+      10: 'Coming down now. Keep your breath steady so the notes don’t sink flat.',
+    },
   },
   {
     id: 'sarali-2',
-    number: '04',
+    order: 7,
     title: 'Sarali varisai 2',
-    subtitle: 'Sa Ri, Sa Ri, then the full scale, and the same coming down',
-    difficulty: 'Intermediate',
+    subtitle: 'Your first pattern: Sa Ri, Sa Ri, then the full scale, and back',
+    difficulty: 'medium',
+    toleranceCents: 25,
+    mode: 'standard',
+    singAlongDefault: false,
+    unlockThreshold: 70,
     steps: [
       'Sa', 'Ri', 'Sa', 'Ri', 'Sa', 'Ri', 'Ga', 'Ma', 'Pa', 'Da', 'Ni', 'SaHigh',
       'SaHigh', 'Ni', 'SaHigh', 'Ni', 'SaHigh', 'Ni', 'Da', 'Pa', 'Ma', 'Ga', 'Ri', 'Sa',
     ],
+    countLabel: '24 notes',
+    contextTips: {
+      Ri: R1_TIP,
+      Sa: 'Each time you come back to Sa, land on exactly the same note.',
+    },
   },
   {
-    id: 'swara-sadhana',
-    number: '05',
-    title: 'Steady anchors',
-    subtitle: 'Hold the fixed notes: Sa, Pa and upper Sa',
-    difficulty: 'Steady Hold',
-    steps: ['Sa', 'Pa', 'SaHigh', 'Pa', 'Sa'],
+    id: 'graduation-1',
+    order: 8,
+    title: 'Stage 1 graduation',
+    subtitle: 'Hold Sa, Pa and upper Sa for 5 seconds each. Pass on 3 different days.',
+    difficulty: 'medium',
+    toleranceCents: 20,
+    holdSeconds: 5,
+    mode: 'graduation',
+    singAlongDefault: false,
+    unlockThreshold: 70,
+    steps: ['Sa', 'Pa', 'SaHigh'],
+    countLabel: '3 long holds',
+    contextTips: {
+      Sa: 'Slow, steady breath. Stay inside the lines for the whole 5 seconds.',
+      Pa: 'Slow, steady breath. Stay inside the lines for the whole 5 seconds.',
+      SaHigh: 'Slow, steady breath. Stay inside the lines for the whole 5 seconds.',
+    },
   },
 ];
 
+/** Graduation rule: on each note, at least this much of the time inside the band. */
+export const GRADUATION_MIN_TIME_IN_BAND = 80;
+/** Graduation rule: number of separate calendar days the test must be passed. */
+export const GRADUATION_DAYS_NEEDED = 3;
+
 /** Plain-language difficulty shown to learners. */
 export function difficultyLabel(d: PracticeExercise['difficulty']): string {
-  return d === 'Beginner' ? 'Easy' : d === 'Intermediate' ? 'Medium' : 'Breath control';
+  return d === 'easy' ? 'Easy' : d === 'medium' ? 'Medium' : 'Hard';
+}
+
+/** The Easy / Medium / Hard setting that matches a lesson's difficulty badge. */
+export function presetForDifficulty(d: PracticeExercise['difficulty']): TolerancePresetId {
+  return d === 'easy' ? 'relaxed' : d === 'medium' ? 'standard' : 'strict';
 }
 
 export function midiToWesternName(midi: number): string {

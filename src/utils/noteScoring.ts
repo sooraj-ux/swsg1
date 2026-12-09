@@ -149,3 +149,43 @@ export function analyzeNote(frames: NoteFrame[], toleranceCents: number): NoteAn
     overallScore: combineScores(accuracyScore, stabilityScore, timeInBandPct),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Hold timer: how long the learner has stayed on the note
+// ---------------------------------------------------------------------------
+
+export interface HoldState {
+  /** Seconds counted towards the hold so far. */
+  elapsed: number;
+  /** How long the voice has currently been outside the band, in seconds. */
+  outFor: number;
+}
+
+/** Dips shorter than this don't cost anything on Easy (a breath, a consonant). */
+export const EASY_DIP_GRACE_SEC = 0.25;
+/** Rate at which the hold drains while the voice is outside the band. */
+export const HOLD_DRAIN_RATE = 0.45;
+/** On Easy, longer dips drain more gently. */
+export const EASY_HOLD_DRAIN_RATE = 0.5 * HOLD_DRAIN_RATE;
+
+/**
+ * Advances the hold timer by one frame.
+ * - In tune: the hold grows.
+ * - Out of tune (or silent) on Easy: the first 250 ms only pause the hold;
+ *   after that it drains at half the normal speed.
+ * - Out of tune on Medium and Hard: the hold drains straight away, as before.
+ */
+export function advanceHold(
+  prev: HoldState,
+  inTune: boolean,
+  dtSec: number,
+  forgiving: boolean
+): HoldState {
+  if (inTune) return { elapsed: prev.elapsed + dtSec, outFor: 0 };
+  const outFor = prev.outFor + dtSec;
+  if (forgiving) {
+    if (outFor <= EASY_DIP_GRACE_SEC) return { elapsed: prev.elapsed, outFor };
+    return { elapsed: Math.max(0, prev.elapsed - dtSec * EASY_HOLD_DRAIN_RATE), outFor };
+  }
+  return { elapsed: Math.max(0, prev.elapsed - dtSec * HOLD_DRAIN_RATE), outFor };
+}

@@ -1,6 +1,7 @@
-import { RefObject } from 'react';
+import { RefObject, useState } from 'react';
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Check,
   ListChecks,
@@ -38,6 +39,7 @@ import { PitchCanvas } from './PitchCanvas';
 import { ShrutiPicker } from './ShrutiPicker';
 import { TakePlayback } from './TakePlayback';
 import { WaveformStrip } from './WaveformStrip';
+import { LessonStatus, nextUpLesson, recommendedBefore } from '../utils/lessonProgress';
 
 interface GuidedPracticeViewProps {
   scale: SwaraNote[];
@@ -92,7 +94,26 @@ interface GuidedPracticeViewProps {
   liveSemitoneRef: RefObject<number | null>;
   liveAlignmentRef: RefObject<PitchAlignment>;
   holdProgressRef: RefObject<number>;
+  /** Completion, best score and lock state for every lesson. */
+  lessonStatuses: LessonStatus[];
+  singAlongEnabled: boolean;
+  onToggleSingAlong: () => void;
+  /** True when the learner has been off the note for a while on a tight vowel (Ri, Ni). */
+  struggling: boolean;
+  /** Days the Stage 1 graduation test has been passed, and the latest attempt. */
+  graduation: GraduationSummary;
 }
+
+export interface GraduationSummary {
+  daysPassed: number;
+  daysNeeded: number;
+  passedToday: boolean;
+  /** Set after an attempt finishes. */
+  lastAttempt: null | { passed: boolean; weakest: { label: string; pct: number } | null };
+}
+
+const AKAARA_TIP =
+  'Tight vowels like “ee” can pull your voice off pitch. Try humming “Mmm” or singing “Aaa” to find the band first.';
 
 export function GuidedPracticeView({
   scale,
@@ -145,7 +166,20 @@ export function GuidedPracticeView({
   liveSemitoneRef,
   liveAlignmentRef,
   holdProgressRef,
+  lessonStatuses,
+  singAlongEnabled,
+  onToggleSingAlong,
+  struggling,
+  graduation,
 }: GuidedPracticeViewProps) {
+  const [lockedPrompt, setLockedPrompt] = useState<string | null>(null);
+  const isPairs = exercise.mode === 'connected_pairs';
+  const isGraduation = exercise.mode === 'graduation';
+  const pairPartner =
+    isPairs && stepIndex % 2 === 0 && stepIndex + 1 < exercise.steps.length
+      ? getSwaraById(scale, exercise.steps[stepIndex + 1])
+      : null;
+  const nextUp = nextUpLesson(lessonStatuses);
   const isRunning =
     phase === 'listening' || phase === 'singing' || phase === 'note_complete';
 
@@ -194,6 +228,13 @@ export function GuidedPracticeView({
       };
     }
     if (phase === 'listening') {
+      if (pairPartner) {
+        return {
+          tone: 'listen',
+          title: `Listen… “${name}” then “${pairPartner.label}”`,
+          sub: 'Then sing both in one breath, with no pause between them.',
+        };
+      }
       return { tone: 'listen', title: `Listen… this is “${name}”`, sub: 'Get ready to sing it back.' };
     }
     if (phase === 'note_complete') {
@@ -210,6 +251,16 @@ export function GuidedPracticeView({
     }
     if (liveAlignment === 'sharp') {
       return { tone: 'high', title: 'A little lower', sub: 'Your voice is above the gold lines.' };
+    }
+    if (pairPartner) {
+      return {
+        tone: 'listen',
+        title: `Your turn: sing “${name}”, then glide to “${pairPartner.label}”`,
+        sub: 'Keep the sound going. Don’t stop between the two notes.',
+      };
+    }
+    if (isPairs && stepIndex % 2 === 1) {
+      return { tone: 'listen', title: `Now “${name}”, same breath`, sub: `Slide straight onto “${name}aaa…”` };
     }
     return { tone: 'listen', title: `Your turn: sing “${name}”`, sub: `Stretch it out: “${name}aaa…”` };
   })();
@@ -256,14 +307,18 @@ export function GuidedPracticeView({
 
   // One or two plain-language tips, picked from the pattern across all notes.
   const scoreTips: string[] = [];
-  if (avgMeanSigned !== null && avgMeanSigned <= -8) {
+  const tightVowelTrouble = completedStats.some(
+    (st) => (st.swaraId === 'Ri' || st.swaraId === 'Ni') && st.overallScore < 60
+  );
+  if (tightVowelTrouble) scoreTips.push(AKAARA_TIP);
+  if (scoreTips.length < 2 && avgMeanSigned !== null && avgMeanSigned <= -8) {
     scoreTips.push('You tend to sing a little low (flat). Aim slightly higher.');
-  } else if (avgMeanSigned !== null && avgMeanSigned >= 8) {
+  } else if (scoreTips.length < 2 && avgMeanSigned !== null && avgMeanSigned >= 8) {
     scoreTips.push('You tend to sing a little high (sharp). Aim slightly lower.');
   }
-  if (avgDrift !== null && avgDrift <= -6) {
+  if (scoreTips.length < 2 && avgDrift !== null && avgDrift <= -6) {
     scoreTips.push('Your notes slowly sink while you hold them. Keep a steady flow of breath to the end.');
-  } else if (avgDrift !== null && avgDrift >= 6) {
+  } else if (scoreTips.length < 2 && avgDrift !== null && avgDrift >= 6) {
     scoreTips.push('Your notes slowly creep up while you hold them. Relax and keep the note where it started.');
   }
   if (avgSettlingMs !== null && avgSettlingMs > 700 && scoreTips.length < 2) {
@@ -276,6 +331,25 @@ export function GuidedPracticeView({
       ? completedStats.reduce((worst, st) => (st.overallScore < worst.overallScore ? st : worst))
       : null;
   const showWeakest = weakestStat !== null && weakestStat.overallScore < 80;
+
+  // The tip under the notes: struggling on a tight vowel first, then this lesson's own
+  // tip for the step or swara, then general advice for flat or sharp singing.
+  const lessonTip =
+    exercise.stepTips?.[stepIndex] ?? exercise.contextTips?.[targetSwara.id] ?? null;
+  const liveTip =
+    struggling && (targetSwara.id === 'Ri' || targetSwara.id === 'Ni')
+      ? AKAARA_TIP
+      : lessonTip && phase !== 'idle' && phase !== 'exercise_complete'
+        ? lessonTip
+        : liveAlignment === 'flat'
+          ? 'To go higher, open your mouth a little taller (not wider), keep your chin level, and use a steady breath. Don’t push louder.'
+          : liveAlignment === 'sharp'
+            ? 'To come down, relax your throat and use a little less air. Let the note settle gently.'
+            : lessonTip ??
+              'Hold a long open “aa” sound after the first letter. A long vowel gives a smooth, steady line.';
+
+  const passedThisTime =
+    avgSessionScore !== null && avgSessionScore >= exercise.unlockThreshold;
 
   const secondaryBtn =
     'inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap';
@@ -540,11 +614,7 @@ export function GuidedPracticeView({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600">
             <span>
               <strong className="text-slate-900">Tip: </strong>
-              {liveAlignment === 'flat'
-                ? 'To go higher, open your mouth a little taller (not wider), keep your chin level, and use a steady breath. Don’t push louder.'
-                : liveAlignment === 'sharp'
-                  ? 'To come down, relax your throat and use a little less air. Let the note settle gently.'
-                  : 'Hold a long open “aa” sound after the first letter. A long vowel gives a smooth, steady line.'}
+              {liveTip}
             </span>
             <button
               type="button"
@@ -563,6 +633,50 @@ export function GuidedPracticeView({
               <h2 className="font-display text-2xl font-semibold text-slate-900">Well done!</h2>
               <p className="text-sm text-slate-600">{scoreMessage}</p>
             </div>
+
+            {isGraduation ? (
+              <div
+                className={`rounded-xl border px-4 py-3 text-sm ${
+                  graduation.lastAttempt?.passed
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-saffron-300/15 border-saffron-300 text-slate-800'
+                }`}
+              >
+                <p className="font-semibold">
+                  {graduation.lastAttempt?.passed
+                    ? graduation.daysPassed >= graduation.daysNeeded
+                      ? 'Stage 1 complete! You passed on 3 different days.'
+                      : `Passed today. ${graduation.daysPassed} of ${graduation.daysNeeded} days done.`
+                    : 'Not passed this time.'}
+                </p>
+                <p className="text-xs mt-0.5 opacity-90">
+                  {graduation.lastAttempt?.passed
+                    ? graduation.daysPassed >= graduation.daysNeeded
+                      ? 'Your pitch control is steady. Tala and the three speeds are next, coming in a future update.'
+                      : 'Come back on another day and pass again. Spreading practice over days is what makes it stick.'
+                    : graduation.lastAttempt?.weakest
+                      ? `${graduation.lastAttempt.weakest.label} was inside the lines ${graduation.lastAttempt.weakest.pct}% of the time. You need 80% on every note.`
+                      : 'You need to stay inside the lines 80% of the time on every note.'}
+                </p>
+              </div>
+            ) : (
+              <p
+                className={`flex items-center gap-2 text-sm font-medium ${
+                  passedThisTime ? 'text-emerald-800' : 'text-slate-700'
+                }`}
+              >
+                {passedThisTime ? (
+                  <>
+                    <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    {nextUp.lesson.id !== exercise.id && !nextUp.complete
+                      ? `Lesson ticked off. Next up: ${nextUp.lesson.title}.`
+                      : 'Lesson ticked off.'}
+                  </>
+                ) : (
+                  <>Score {exercise.unlockThreshold} or more to tick this lesson off.</>
+                )}
+              </p>
+            )}
 
             <div className="grid grid-cols-3 gap-3 py-3 border-y border-slate-100">
               <div>
@@ -715,38 +829,119 @@ export function GuidedPracticeView({
         <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">Lessons</h2>
-            <p className="text-xs text-slate-500">Start with lesson 1 and work your way down.</p>
+            <p className="text-xs text-slate-500">
+              Score {PRACTICE_EXERCISES[0].unlockThreshold} or more to tick a lesson off and open the next one.
+            </p>
           </div>
-          <div className="space-y-1">
-            {PRACTICE_EXERCISES.map((item) => {
+
+          {nextUp.lesson.id !== exercise.id && !nextUp.complete && (
+            <div className="rounded-xl bg-slate-900 text-white p-3.5 space-y-2">
+              <p className="text-[11px] font-semibold tracking-wide uppercase text-saffron-300">
+                Next up · Lesson {nextUp.lesson.order}
+              </p>
+              <p className="text-sm font-semibold">{nextUp.lesson.title}</p>
+              <button
+                type="button"
+                onClick={() => onSelectExercise(nextUp.lesson)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full bg-saffron-400 text-slate-950 hover:bg-saffron-300"
+              >
+                Continue lesson <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          <ol className="space-y-1">
+            {lessonStatuses.map((status) => {
+              const item = status.lesson;
               const selected = item.id === exercise.id;
+              const locked = !status.unlocked && !status.complete;
+              const before = locked ? recommendedBefore(lessonStatuses, item.id) : null;
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSelectExercise(item)}
-                  className={`w-full flex items-start gap-3 text-left p-2.5 rounded-xl transition-colors ${
-                    selected ? 'bg-saffron-300/25 ring-1 ring-saffron-400/60' : 'hover:bg-slate-50'
-                  }`}
-                >
-                  <span
-                    className={`grid place-items-center w-7 h-7 shrink-0 rounded-full text-xs font-bold ${
-                      selected ? 'bg-saffron-400 text-slate-950' : 'bg-slate-100 text-slate-600'
-                    }`}
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (locked && before) {
+                        setLockedPrompt(lockedPrompt === item.id ? null : item.id);
+                        return;
+                      }
+                      setLockedPrompt(null);
+                      onSelectExercise(item);
+                    }}
+                    aria-describedby={locked ? `lock-${item.id}` : undefined}
+                    className={`w-full flex items-start gap-3 text-left p-2.5 rounded-xl transition-colors ${
+                      selected ? 'bg-saffron-300/25 ring-1 ring-saffron-400/60' : 'hover:bg-slate-50'
+                    } ${locked && !selected ? 'opacity-55' : ''}`}
                   >
-                    {Number(item.number)}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-slate-900">{item.title}</span>
-                    <span className="block text-xs text-slate-500 mt-0.5">{item.subtitle}</span>
-                    <span className="block text-[11px] text-slate-400 mt-0.5">
-                      {difficultyLabel(item.difficulty)} · {item.steps.length} notes
+                    <span
+                      className={`grid place-items-center w-7 h-7 shrink-0 rounded-full text-xs font-bold ${
+                        status.complete
+                          ? 'bg-emerald-600 text-white'
+                          : selected
+                            ? 'bg-saffron-400 text-slate-950'
+                            : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {status.complete ? <Check className="w-4 h-4" aria-label="Done" /> : item.order}
                     </span>
-                  </span>
-                </button>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="text-sm font-semibold text-slate-900">{item.title}</span>
+                        {status.best !== null && (
+                          <span
+                            className={`text-xs tabular-nums whitespace-nowrap ${
+                              status.complete ? 'text-emerald-700 font-semibold' : 'text-slate-500'
+                            }`}
+                          >
+                            {status.best}/100
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-xs text-slate-500 mt-0.5">{item.subtitle}</span>
+                      <span className="block text-[11px] text-slate-400 mt-0.5">
+                        {difficultyLabel(item.difficulty)} · {item.countLabel}
+                        {item.mode === 'graduation' &&
+                          ` · passed on ${graduation.daysPassed} of ${graduation.daysNeeded} days`}
+                      </span>
+                    </span>
+                  </button>
+                  {lockedPrompt === item.id && before && (
+                    <div
+                      id={`lock-${item.id}`}
+                      role="alert"
+                      className="mx-2 mt-1 mb-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2"
+                    >
+                      <p>
+                        Lesson {before.lesson.order} is recommended first — open anyway?
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLockedPrompt(null);
+                            onSelectExercise(item);
+                          }}
+                          className="px-3 py-1.5 font-semibold rounded-full bg-slate-900 text-white hover:bg-slate-800"
+                        >
+                          Open anyway
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLockedPrompt(null);
+                            onSelectExercise(before.lesson);
+                          }}
+                          className="px-3 py-1.5 font-semibold rounded-full border border-slate-300 bg-white hover:bg-slate-50"
+                        >
+                          Go to lesson {before.lesson.order}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </li>
               );
             })}
-          </div>
+          </ol>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-5">
@@ -783,13 +978,16 @@ export function GuidedPracticeView({
                 still count as in tune. On Hard you need to be very close to the exact note.
               </InfoTip>
             </span>
-            <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-full">
+            <div
+              className={`grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-full ${isGraduation ? 'opacity-50' : ''}`}
+            >
               {TOLERANCE_PRESETS.map((preset) => {
                 const active = preset.id === toleranceId;
                 return (
                   <button
                     key={preset.id}
                     type="button"
+                    disabled={isGraduation}
                     onClick={() => onChangeTolerance(preset.id)}
                     className={`py-1.5 text-xs font-semibold rounded-full transition-colors ${
                       active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
@@ -801,7 +999,9 @@ export function GuidedPracticeView({
               })}
             </div>
             <p className="text-xs text-slate-500">
-              {TOLERANCE_PRESETS.find((p) => p.id === toleranceId)?.description}
+              {isGraduation
+                ? `The graduation test always uses ±${exercise.toleranceCents} cents and a ${exercise.holdSeconds ?? holdDurationSec}-second hold.`
+                : TOLERANCE_PRESETS.find((p) => p.id === toleranceId)?.description}
             </p>
           </div>
 
@@ -860,6 +1060,35 @@ export function GuidedPracticeView({
             )}
           </div>
 
+          {/* Sing-along */}
+          <div className="pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <span className="flex items-center gap-1 text-sm font-semibold text-slate-800">
+                  Sing-along tone
+                  <InfoTip term="Sing-along tone">
+                    The note keeps playing softly while you look for it, so you can sing along
+                    with it. It fades away once your line turns green. Works best with headphones.
+                  </InfoTip>
+                </span>
+                <p className="text-xs text-slate-500">The note plays softly until you find it</p>
+              </div>
+              <button
+                type="button"
+                onClick={onToggleSingAlong}
+                role="switch"
+                aria-checked={singAlongEnabled}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors whitespace-nowrap shrink-0 ${
+                  singAlongEnabled
+                    ? 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {singAlongEnabled ? 'On' : 'Off'}
+              </button>
+            </div>
+          </div>
+
           {/* Advanced */}
           <details className="group pt-4 border-t border-slate-100">
             <summary className="cursor-pointer list-none flex items-center justify-between text-sm font-semibold text-slate-800">
@@ -891,13 +1120,13 @@ export function GuidedPracticeView({
                 <span className="flex items-center gap-1 text-xs font-semibold text-slate-700">
                   Tuning style
                   <InfoTip term="Tuning style">
-                    “Piano” spaces the notes evenly, like a keyboard or harmonium. “Traditional”
-                    uses the pure note spacing of classical Indian music, which sounds a little
-                    sweeter against the drone. Beginners can leave this on Piano.
+                    “Traditional” (the default) uses the pure note spacing of classical Indian
+                    music, so Pa and Ma blend perfectly with the drone. “Piano” spaces the notes
+                    evenly, like a keyboard or harmonium.
                   </InfoTip>
                 </span>
                 <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-full">
-                  {(['equal', 'just'] as const).map((t) => (
+                  {(['just', 'equal'] as const).map((t) => (
                     <button
                       key={t}
                       type="button"
