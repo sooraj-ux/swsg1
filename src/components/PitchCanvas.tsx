@@ -486,15 +486,51 @@ export function PitchCanvas({
           ctx.fillText(cueText, presentX - 15, cursorY);
         }
       } else if (!drewAnyCurve && curPhase !== 'listening') {
+        // Hint before any singing: kept inside the plot area (right of the swara
+        // labels), wrapped to fit narrow phone screens, on a solid backing so
+        // grid lines don't run through it.
+        const areaLeft = plotLeft + 8;
+        const areaRight = cssW - 8;
+        const maxTextW = Math.max(120, areaRight - areaLeft - 28);
+        ctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
+        const words = 'Sing or hum steadily to draw your live pitch line'.split(' ');
+        const lines: string[] = [];
+        let line = '';
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (line && ctx.measureText(test).width > maxTextW) {
+            lines.push(line);
+            line = w;
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        const lineH = 17;
+        const boxW = Math.min(
+          areaRight - areaLeft,
+          Math.max(...lines.map((l) => ctx.measureText(l).width)) + 28
+        );
+        const boxH = lines.length * lineH + 16;
+        const cx = (areaLeft + areaRight) / 2;
+        const cy = plotTop + plotHeight * 0.72;
+        ctx.fillStyle = 'rgba(26, 18, 32, 0.92)';
+        ctx.strokeStyle = 'rgba(214, 196, 170, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 10);
+        } else {
+          ctx.rect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+        }
+        ctx.fill();
+        ctx.stroke();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = 'rgba(214, 196, 170, 0.72)';
-        ctx.fillText(
-          'Sing or hum steadily to draw your live pitch curve',
-          plotLeft + plotWidth / 2,
-          plotBottom - 26
-        );
+        ctx.fillStyle = 'rgba(214, 196, 170, 0.85)';
+        lines.forEach((l, i) => {
+          ctx.fillText(l, cx, cy - ((lines.length - 1) * lineH) / 2 + i * lineH);
+        });
       }
 
       // 8. Bottom integrated hold-progress track. In the compact view it shares
