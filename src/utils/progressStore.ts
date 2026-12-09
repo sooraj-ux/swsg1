@@ -1,4 +1,5 @@
 import { SWARA_DEFINITIONS } from '../data/sargam';
+import { loadLessonProgress, mergeLessonProgress, LessonProgress } from './lessonProgress';
 import {
   CompletedNoteStat,
   PracticeExercise,
@@ -232,6 +233,8 @@ interface ProgressBackupFile {
   /** The Sa the learner had chosen, e.g. "D3". */
   shrutiId: string | null;
   sessions: PracticeSessionRecord[];
+  /** Lesson completion and graduation days (added in v0.2; optional). */
+  lessons?: LessonProgress;
 }
 
 function isSessionRecord(x: unknown): x is PracticeSessionRecord {
@@ -256,6 +259,7 @@ export function downloadProgressBackup(
     exportedAt: Date.now(),
     shrutiId,
     sessions,
+    lessons: loadLessonProgress(),
   };
   const blob = new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -293,6 +297,7 @@ export function importProgressBackup(fileText: string): BackupImportResult {
   }
 
   const incoming = file.sessions.filter(isSessionRecord).map(migrateSwaraIds);
+  if (file.lessons) mergeLessonProgress(file.lessons);
   const existing = loadProgressHistory();
   const known = new Set(existing.map((s) => s.id));
   const fresh = incoming.filter((s) => !known.has(s.id));

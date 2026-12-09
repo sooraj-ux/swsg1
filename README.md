@@ -10,7 +10,9 @@ No install, no account and no server. Everything (pitch detection, synthesis, sc
 
 ## Features
 
-- **Guided lessons (call and response).** Hear a swara, sing it back, and hold it inside the target band to move on. Five lessons run from *Sa Ri Ga Ma* to sarali varisai 1 and 2 and steady holds on Sa and Pa.
+- **Guided lessons (call and response).** Hear a swara, sing it back, and hold it inside the target band to move on. Eight lessons in raga Mayamalavagowla run from *Meet your Sa* and the fixed notes (Sa, Pa, upper Sa) through Sa Ri Ga Ma, connected pairs and the arohanam to sarali varisai 1 and 2, ending with a Stage 1 graduation test passed on 3 separate days. A score of 70 ticks a lesson off and highlights the next one; later lessons can still be opened.
+- **Phone-first layout.** On phones the four tabs sit in a bottom bar, the Lessons tab is a lesson path, and a lesson opens in a full-screen player (no tab bars, a ⋮ menu for view options and the demo voice, a 4px mic-level bar instead of the Volume panel, and results that replace the canvas). One settings sheet, opened from the pill above the canvas, is shared by lessons and Free Sing, including **Find my Sa** with a 1.5 s hum ring.
+- **Beginner aids.** A soft sing-along tone plays the note until you find it (on for Easy lessons), the tanpura drone is on by default, tuning defaults to just intonation, and on Easy a brief dip out of the band pauses the hold instead of draining it.
 - **Real-time pitch visualisation.** A canvas plots your voice over the last 6 seconds, colour-coded as in tune, sharp or flat, with a hold-progress bar.
 - **Find your Sa.** Hum for 2 seconds and the app picks the tonic (shruti) that suits your vocal range.
 - **Tanpura drone.** A synthesised Sa/Pa drone to anchor your ear.

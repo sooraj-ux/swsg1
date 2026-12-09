@@ -36,13 +36,40 @@ export interface ShrutiOption {
 
 export type TuningSystem = 'equal' | 'just';
 
+/** Difficulty badge shown on a lesson. Matches the Easy / Medium / Hard setting. */
+export type LessonDifficulty = 'easy' | 'medium' | 'hard';
+
+/**
+ * How a lesson runs.
+ * - standard: hear each note, then sing it back.
+ * - connected_pairs: hear two notes, then sing both in one breath (no pause between).
+ * - graduation: a check-in test with fixed band and hold; passing is tracked by day.
+ */
+export type LessonMode = 'standard' | 'connected_pairs' | 'graduation';
+
 export interface PracticeExercise {
   id: string;
-  number: string;
+  /** Position in the lesson path, from 1. */
+  order: number;
   title: string;
   subtitle: string;
-  difficulty: 'Beginner' | 'Intermediate' | 'Steady Hold';
+  difficulty: LessonDifficulty;
+  /** The gold band used when the lesson opens (the learner may still change difficulty). */
+  toleranceCents: number;
+  /** Hold time per note in seconds; when absent, the learner's own setting is used. */
+  holdSeconds?: number;
+  mode: LessonMode;
+  /** Whether the soft sing-along tone starts on for this lesson. */
+  singAlongDefault: boolean;
+  /** Score (out of 100) that marks the lesson complete. */
+  unlockThreshold: number;
   steps: SwaraId[];
+  /** Short line for the lesson list, e.g. "3 holds" or "4 pairs". */
+  countLabel: string;
+  /** Tips shown while singing a given swara in this lesson. */
+  contextTips?: Partial<Record<SwaraId, string>>;
+  /** Tips shown on particular steps (by index), overriding contextTips. */
+  stepTips?: Record<number, string>;
 }
 
 export type TolerancePresetId = 'relaxed' | 'standard' | 'strict';
