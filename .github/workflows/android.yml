@@ -1,7 +1,10 @@
 name: Build Android app
 
-# Builds an installable debug APK. This does not touch the website:
+# Builds an installable APK. This does not touch the website:
 # the GitHub Pages deploy lives in deploy.yml and is unchanged.
+# On main, the APK is also published on the Releases page, and
+# https://github.com/sooraj-ux/swsg1/releases/latest/download/SwaraLine.apk
+# always points at the newest one.
 on:
   push:
     branches: [main]
@@ -14,6 +17,8 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to create the release on main
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,13 +30,25 @@ jobs:
           java-version: 21
       - run: npm install
       - run: npm run android:sync
-      - name: Build debug APK
+      - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../SwaraLine.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SwaraLine-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: SwaraLine-apk
+          path: SwaraLine.apk
           retention-days: 30
+      - name: Publish on the Releases page
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="v0.1.${{ github.run_number }}"
+          gh release create "$VERSION" SwaraLine.apk \
+            --target "${{ github.sha }}" \
+            --title "SwaraLine Android $VERSION" \
+            --notes "Test build of the SwaraLine Android app. Download **SwaraLine.apk** below, open it on your phone, and allow installs from your browser when asked. Installs over the previous version and keeps your progress." \
+            --latest
