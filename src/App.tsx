@@ -953,6 +953,7 @@ export default function App() {
             scale={scale}
             onPlaySwaraTone={handlePlaySwaraTone}
             onOpenWalkthrough={() => setWelcomeStep(0)}
+            onOpenFindSa={() => setWelcomeStep(1)}
           />
         )}
 

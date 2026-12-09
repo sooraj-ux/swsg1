@@ -125,7 +125,10 @@ export interface SwaraMasterySummary {
 
 export interface ProgressAnalytics {
   totalSessions: number;
-  totalNotesMastered: number;
+  /** Every note finished, across all lessons (the same swara counts each time). */
+  totalNotesSung: number;
+  /** Distinct swaras whose average score is 80 or more. */
+  swarasAbove80: number;
   latestScore: number | null;
   bestScore: number | null;
   averageScore: number | null;
@@ -138,7 +141,7 @@ export function computeProgressAnalytics(
   sessions: PracticeSessionRecord[]
 ): ProgressAnalytics {
   const totalSessions = sessions.length;
-  const totalNotesMastered = sessions.reduce((s, r) => s + r.notesCompleted, 0);
+  const totalNotesSung = sessions.reduce((s, r) => s + r.notesCompleted, 0);
 
   const latestScore = sessions.length > 0 ? sessions[0].overallScore : null;
   const bestScore =
@@ -203,9 +206,12 @@ export function computeProgressAnalytics(
     };
   });
 
+  const swarasAbove80 = swaraMastery.filter((m) => m.avgScore !== null && m.avgScore >= 80).length;
+
   return {
     totalSessions,
-    totalNotesMastered,
+    totalNotesSung,
+    swarasAbove80,
     latestScore,
     bestScore,
     averageScore,
