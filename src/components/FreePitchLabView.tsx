@@ -1,6 +1,6 @@
-import { RefObject } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
-import { SHRUTI_OPTIONS, TOLERANCE_PRESETS } from '../data/sargam';
+import { RefObject, useState } from 'react';
+import { TOLERANCE_PRESETS } from '../data/sargam';
+import { BottomSheet, QuickSettingsPanel, QuickSettingsPill, QuickSettingsProps } from './QuickSettings';
 import {
   PitchAlignment,
   PitchHistoryPoint,
@@ -37,6 +37,10 @@ interface FreePitchLabViewProps {
   liveSemitoneRef: RefObject<number | null>;
   liveAlignmentRef: RefObject<PitchAlignment>;
   holdProgressRef: RefObject<number>;
+  /** The shared settings sheet (same as the Practice Player). */
+  quickSettings: QuickSettingsProps;
+  /** Phone layout: smaller canvas with a mic-level bar instead of the Volume panel. */
+  compact: boolean;
 }
 
 export function FreePitchLabView({
@@ -61,7 +65,10 @@ export function FreePitchLabView({
   liveSemitoneRef,
   liveAlignmentRef,
   holdProgressRef,
+  quickSettings,
+  compact,
 }: FreePitchLabViewProps) {
+  const [sheetOpen, setSheetOpen] = useState(false);
   const nearest = liveReading.nearestSwara;
 
   return (
@@ -154,68 +161,13 @@ export function FreePitchLabView({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Select Root Pitch Sa"
-              value={shruti.id}
-              onChange={(e) => {
-                const found = SHRUTI_OPTIONS.find((o) => o.id === e.target.value);
-                if (found) onChangeShruti(found);
-              }}
-              className="px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
-            >
-              {SHRUTI_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  Sa = {opt.label} ({opt.frequency.toFixed(0)} Hz)
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={onMatchVoiceToSa}
-              disabled={!liveReading.frequency}
-              className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white text-blue-700 hover:bg-blue-50 disabled:text-slate-400 disabled:hover:bg-white transition-colors whitespace-nowrap"
-            >
-              Find my Sa
-            </button>
-
-            <select
-              aria-label="Select pitch tolerance width"
-              value={toleranceId}
-              onChange={(e) =>
-                onChangeTolerance(e.target.value as TolerancePresetId)
-              }
-              className="px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
-            >
-              {TOLERANCE_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={onToggleDrone}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
-                droneActive
-                  ? 'bg-emerald-700 text-white border-emerald-700'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              {droneActive ? (
-                <>
-                  <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Drone On</span>
-                </>
-              ) : (
-                <>
-                  <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Tanpura</span>
-                </>
-              )}
-            </button>
+          <div className="w-full sm:w-auto sm:min-w-[320px]">
+            <QuickSettingsPill
+              shruti={shruti}
+              difficultyLabel={TOLERANCE_PRESETS.find((p) => p.id === toleranceId)?.label ?? ''}
+              droneActive={droneActive}
+              onClick={() => setSheetOpen(true)}
+            />
           </div>
         </div>
 
@@ -230,10 +182,15 @@ export function FreePitchLabView({
           liveSemitoneRef={liveSemitoneRef}
           liveAlignmentRef={liveAlignmentRef}
           holdProgressRef={holdProgressRef}
-          height={440}
+          height={compact ? 320 : 440}
+          compact={compact}
         />
-        <WaveformStrip historyRef={historyRef} />
+        {!compact && <WaveformStrip historyRef={historyRef} />}
       </div>
+
+      <BottomSheet open={sheetOpen} title="Free Sing settings" onClose={() => setSheetOpen(false)}>
+        <QuickSettingsPanel {...quickSettings} />
+      </BottomSheet>
 
       {/* Interactive Sargam Frequency & Ratio Chart */}
       <SargamChartView

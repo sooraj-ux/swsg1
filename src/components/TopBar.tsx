@@ -1,4 +1,4 @@
-import { HelpCircle, Mic, MicOff } from 'lucide-react';
+import { BookOpen, HelpCircle, LineChart, ListMusic, Mic, MicOff } from 'lucide-react';
 import { AppView } from '../types/music';
 
 interface TopBarProps {
@@ -115,28 +115,50 @@ export function TopBar({
         className="h-[2px] bg-gradient-to-r from-transparent via-saffron-400/80 to-transparent"
       />
 
-      <nav
-        aria-label="Mobile navigation"
-        className="grid grid-cols-4 md:hidden items-center gap-1 px-2 py-2 bg-slate-900/95"
-      >
+    </header>
+  );
+}
+
+const TAB_ICONS: Record<string, typeof BookOpen> = {
+  practice: ListMusic,
+  lab: Mic,
+  progress: LineChart,
+  guide: BookOpen,
+};
+
+/** Phones: the four main tabs as a fixed bar at the bottom of the screen. */
+export function BottomTabBar({
+  activeView,
+  onSelectView,
+}: {
+  activeView: AppView;
+  onSelectView: (view: AppView) => void;
+}) {
+  return (
+    <nav
+      aria-label="Main"
+      className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-saffron-400/30 pb-[env(safe-area-inset-bottom)]"
+    >
+      <div className="grid grid-cols-4">
         {NAV_ITEMS.map((item) => {
           const isActive = activeView === item.id;
+          const Icon = TAB_ICONS[item.id] ?? BookOpen;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onSelectView(item.id)}
-              className={`min-w-0 px-1 py-2 text-xs font-semibold rounded-full whitespace-nowrap truncate transition-colors ${
-                isActive
-                  ? 'bg-saffron-400 text-slate-950'
-                  : 'text-slate-300 bg-slate-50/5 hover:text-slate-50'
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-14 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-saffron-400 ${
+                isActive ? 'text-saffron-300' : 'text-slate-400 hover:text-slate-100'
               }`}
             >
+              <Icon className="w-5 h-5" aria-hidden="true" />
               {item.shortLabel ?? item.label}
             </button>
           );
         })}
-      </nav>
-    </header>
+      </div>
+    </nav>
   );
 }

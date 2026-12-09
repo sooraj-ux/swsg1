@@ -17,6 +17,8 @@ interface PitchCanvasProps {
   liveAlignmentRef: RefObject<PitchAlignment>;
   holdProgressRef: RefObject<number>;
   height?: number;
+  /** Phone view: no in-canvas direction labels, and a 4px live mic-level bar at the bottom. */
+  compact?: boolean;
 }
 
 export const HISTORY_WINDOW_MS = 5500;
@@ -57,6 +59,7 @@ export function PitchCanvas({
   liveAlignmentRef,
   holdProgressRef,
   height = 420,
+  compact = false,
 }: PitchCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const minSemiRef = useRef<number>(-1.5);
@@ -68,8 +71,9 @@ export function PitchCanvas({
     toleranceCents,
     phase,
     viewMode,
+    compact,
   });
-  propsRef.current = { scale, targetSwara, toleranceCents, phase, viewMode };
+  propsRef.current = { scale, targetSwara, toleranceCents, phase, viewMode, compact };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -86,6 +90,7 @@ export function PitchCanvas({
         toleranceCents: curTolCents,
         phase: curPhase,
         viewMode: curViewMode,
+        compact: curCompact,
       } = propsRef.current;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -466,8 +471,10 @@ export function PitchCanvas({
         ctx.strokeStyle = '#FFFCF6';
         ctx.stroke();
 
-        // Clear contextual cue next to cursor when outside the two horizontal lines
-        if (curTarget && alignment !== 'in_tune' && alignment !== 'silent') {
+        // Clear contextual cue next to cursor when outside the two horizontal lines.
+        // Left out in the compact (phone) view: it clips at the edge and the coach
+        // banner above the canvas already says "A little higher / lower".
+        if (!curCompact && curTarget && alignment !== 'in_tune' && alignment !== 'silent') {
           ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
           ctx.fillStyle = cursorColor;
           ctx.textAlign = 'right';
@@ -490,14 +497,29 @@ export function PitchCanvas({
         );
       }
 
-      // 8. Bottom integrated hold-progress track
+      // 8. Bottom integrated hold-progress track. In the compact view it shares
+      // the bottom edge with a 4px live mic-level bar (in place of the Volume panel).
       const holdProgress = Math.max(0, Math.min(1, holdProgressRef.current));
+      const holdH = curCompact ? 4 : 8;
       const barY = cssH - 8;
       ctx.fillStyle = 'rgba(49, 36, 54, 0.9)';
-      ctx.fillRect(0, barY, cssW, 8);
+      ctx.fillRect(0, barY, cssW, holdH);
       if (holdProgress > 0.005) {
         ctx.fillStyle = holdProgress >= 1 ? '#10B981' : '#34D399';
-        ctx.fillRect(0, barY, cssW * holdProgress, 8);
+        ctx.fillRect(0, barY, cssW * holdProgress, holdH);
+      }
+      if (curCompact) {
+        const hist = historyRef.current ?? [];
+        const last = hist.length > 0 ? hist[hist.length - 1] : null;
+        const fresh = last && nowMs - last.timestamp < 250 ? last.rms : 0;
+        // Square-root scale so soft singing still shows (same as the Volume panel).
+        const level = Math.min(1, Math.sqrt(Math.max(0, fresh) / 0.2));
+        ctx.fillStyle = 'rgba(26, 18, 32, 1)';
+        ctx.fillRect(0, cssH - 4, cssW, 4);
+        if (level > 0.02) {
+          ctx.fillStyle = '#F2B84B';
+          ctx.fillRect(0, cssH - 4, cssW * level, 4);
+        }
       }
 
       // Top captions

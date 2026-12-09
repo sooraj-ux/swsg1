@@ -6,7 +6,10 @@ import { AudioEngineView } from './components/AudioEngineView';
 import { FreePitchLabView } from './components/FreePitchLabView';
 import { GuidedPracticeView } from './components/GuidedPracticeView';
 import { ProgressView } from './components/ProgressView';
-import { TopBar } from './components/TopBar';
+import { BottomTabBar, TopBar } from './components/TopBar';
+import { LessonList } from './components/LessonList';
+import { QuickSettingsProps } from './components/QuickSettings';
+import { MOBILE_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 import { VocalGuideView } from './components/VocalGuideView';
 import { WelcomeFlow } from './components/WelcomeFlow';
 import {
@@ -148,6 +151,11 @@ export default function App() {
   // Free Sing keeps its own drone switch, off by default as before (lessons
   // measure the drone's loudness in the mic; free singing has no pause to do so).
   const [labDroneOn, setLabDroneOn] = useState(false);
+  // Phones: the Lessons tab is a path; a lesson opens in a full-screen player.
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const [playerOpen, setPlayerOpen] = useState(false);
+  // "Find my Sa" in the settings sheet is listening for a hum: keep our own sounds quiet.
+  const [humListening, setHumListening] = useState(false);
   // Sing-along (unison) tone: on for Easy lessons by default.
   const [singAlongEnabled, setSingAlongEnabled] = useState<boolean>(startLesson.singAlongDefault);
   const [struggling, setStruggling] = useState(false);
@@ -359,6 +367,7 @@ export default function App() {
   const droneShouldPlay =
     audioUnlocked &&
     welcomeStep === null &&
+    !humListening &&
     ((activeView === 'practice' && droneActive) || (activeView === 'lab' && labDroneOn));
   useEffect(() => {
     if (droneShouldPlay) {
@@ -1014,7 +1023,33 @@ export default function App() {
   const handleStartWarmupFromGuide = useCallback(() => {
     handleSelectExercise(PRACTICE_EXERCISES[0]);
     setActiveView('practice');
+    setPlayerOpen(true);
   }, [handleSelectExercise]);
+
+  /** From the lesson path (phones): open the lesson in the full-screen player. */
+  const handleOpenLessonInPlayer = useCallback(
+    (lesson: PracticeExercise) => {
+      // Re-opening the current lesson keeps its place (e.g. paused on note 3).
+      if (lesson.id !== exercise.id) handleSelectExercise(lesson);
+      setPlayerOpen(true);
+      window.scrollTo({ top: 0 });
+    },
+    [exercise.id, handleSelectExercise]
+  );
+
+  const handleExitPlayer = useCallback(() => {
+    if (phase === 'listening' || phase === 'singing' || phase === 'note_complete') {
+      clearPendingTransitions();
+      setPhase('idle');
+    }
+    setPlayerOpen(false);
+    window.scrollTo({ top: 0 });
+  }, [phase, clearPendingTransitions]);
+
+  const handleHumListeningChange = useCallback((listening: boolean) => {
+    setHumListening(listening);
+    if (listening) stopSingAlong(0.2);
+  }, [stopSingAlong]);
 
   const markWelcomed = useCallback(() => {
     try {
@@ -1034,6 +1069,7 @@ export default function App() {
     setWelcomeStep(null);
     handleSelectExercise(PRACTICE_EXERCISES[0]);
     setActiveView('practice');
+    setPlayerOpen(true);
     setAutoStartLesson(true);
   }, [markWelcomed, handleSelectExercise]);
 
@@ -1048,8 +1084,135 @@ export default function App() {
     void soundRef.current?.playReferenceTone(frequency, 1.4);
   }, []);
 
+  // One settings panel, shared by Lessons and Free Sing.
+  const baseQuickSettings = {
+    shruti,
+    onChangeShruti: setShruti,
+    onPreviewSa: handlePlayFrequency,
+    micActive,
+    onEnableMic: enableMicrophone,
+    liveFrequency: liveReading.frequency,
+    liveTimestamp: liveReading.timestamp,
+    onHumListeningChange: handleHumListeningChange,
+    toleranceId,
+    tuning,
+    onChangeTuning: setTuning,
+  };
+  const lessonQuickSettings: QuickSettingsProps = {
+    ...baseQuickSettings,
+    onChangeTolerance: handleChangeTolerance,
+    difficultyLockedNote: isGraduation
+      ? `The graduation test always uses ±${exercise.toleranceCents} cents and a ${effectiveHoldSec}-second hold.`
+      : null,
+    droneActive,
+    onToggleDrone: handleToggleDrone,
+    droneVolume,
+    onChangeDroneVolume: handleChangeDroneVolume,
+    singAlong: { enabled: singAlongEnabled, onToggle: handleToggleSingAlong },
+    hold: {
+      seconds: effectiveHoldSec,
+      onChange: setHoldDurationSec,
+      lockedNote: exercise.holdSeconds
+        ? `This lesson uses a ${exercise.holdSeconds}-second hold.`
+        : null,
+    },
+  };
+  const freeSingQuickSettings: QuickSettingsProps = {
+    ...baseQuickSettings,
+    onChangeTolerance: setToleranceId,
+    droneActive: labDroneOn,
+    onToggleDrone: handleToggleLabDrone,
+    droneVolume,
+    onChangeDroneVolume: handleChangeDroneVolume,
+  };
+
+  const welcome =
+    welcomeStep !== null ? (
+      <WelcomeFlow
+        initialStep={welcomeStep}
+        micActive={micActive}
+        micLoading={micLoading}
+        micError={micError}
+        onEnableMic={enableMicrophone}
+        liveFrequency={liveReading.frequency}
+        liveTimestamp={liveReading.timestamp}
+        currentShruti={shruti}
+        onSetShruti={setShruti}
+        onPlayTone={handlePlayFrequency}
+        onClose={handleCloseWelcome}
+        onStartFirstLesson={handleStartFirstLesson}
+      />
+    ) : null;
+
+  const practiceView = (layout: 'desktop' | 'player') => (
+    <GuidedPracticeView
+      layout={layout}
+      onExitPlayer={handleExitPlayer}
+      quickSettings={lessonQuickSettings}
+      scale={scale}
+      shruti={shruti}
+      lastTake={lastTake}
+      onMatchVoiceToSa={handleMatchVoiceToSa}
+      exercise={exercise}
+      onSelectExercise={handleSelectExercise}
+      stepIndex={stepIndex}
+      onSelectStep={handleSelectStep}
+      phase={phase}
+      targetSwara={practiceTargetSwara}
+      toleranceId={toleranceId}
+      toleranceCents={toleranceCents}
+      holdDurationSec={effectiveHoldSec}
+      viewMode={viewMode}
+      onChangeViewMode={setViewMode}
+      droneActive={droneActive}
+      micActive={micActive}
+      micError={micError}
+      virtualMode={virtualMode}
+      virtualFreq={virtualFreq}
+      virtualSinging={virtualSinging}
+      onToggleVirtualMode={handleToggleVirtualMode}
+      onChangeVirtualPitch={handleChangeVirtualPitch}
+      onStartOrPause={handleStartOrPause}
+      onReplayReference={handleReplayReference}
+      onSkipStep={handleSkipStep}
+      onResetExercise={handleResetExercise}
+      onNextExercise={handleNextExercise}
+      onOpenProgress={() => {
+        setPlayerOpen(false);
+        handleSelectView('progress');
+      }}
+      onOpenGuide={() => {
+        setPlayerOpen(false);
+        handleSelectView('guide');
+      }}
+      liveReading={liveReading}
+      liveAlignment={liveAlignment}
+      targetCentsDiff={targetCentsDiff}
+      octaveHint={octaveHint}
+      holdSecondsElapsed={holdSecondsElapsed}
+      completedStats={completedStats}
+      historyRef={historyRef}
+      liveSemitoneRef={liveSemitoneRef}
+      liveAlignmentRef={liveAlignmentRef}
+      holdProgressRef={holdProgressRef}
+      lessonStatuses={lessonStatuses}
+      struggling={struggling}
+      graduation={graduationSummary}
+    />
+  );
+
+  // Phones: a full-screen Practice Player with no tab bars, so a tap can't leave mid-note.
+  if (isMobile && activeView === 'practice' && playerOpen) {
+    return (
+      <div className="text-slate-900">
+        {practiceView('player')}
+        {welcome}
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex flex-col text-slate-900">
+    <div className="min-h-screen flex flex-col text-slate-900 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <TopBar
         activeView={activeView}
         onSelectView={handleSelectView}
@@ -1059,83 +1222,29 @@ export default function App() {
         onOpenHelp={() => setWelcomeStep(0)}
       />
 
-      {welcomeStep !== null && (
-        <WelcomeFlow
-          initialStep={welcomeStep}
-          micActive={micActive}
-          micLoading={micLoading}
-          micError={micError}
-          onEnableMic={enableMicrophone}
-          liveFrequency={liveReading.frequency}
-          liveTimestamp={liveReading.timestamp}
-          currentShruti={shruti}
-          onSetShruti={setShruti}
-          onPlayTone={handlePlayFrequency}
-          onClose={handleCloseWelcome}
-          onStartFirstLesson={handleStartFirstLesson}
-        />
-      )}
+      {welcome}
 
       <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 py-6">
-        {activeView === 'practice' && (
-          <GuidedPracticeView
-            scale={scale}
-            shruti={shruti}
-            onChangeShruti={setShruti}
-            onPreviewSa={handlePlayFrequency}
-            lastTake={lastTake}
-            onMatchVoiceToSa={handleMatchVoiceToSa}
-            tuning={tuning}
-            onChangeTuning={setTuning}
-            exercise={exercise}
-            onSelectExercise={handleSelectExercise}
-            stepIndex={stepIndex}
-            onSelectStep={handleSelectStep}
-            phase={phase}
-            targetSwara={practiceTargetSwara}
-            toleranceId={toleranceId}
-            toleranceCents={toleranceCents}
-            onChangeTolerance={handleChangeTolerance}
-            holdDurationSec={effectiveHoldSec}
-            onChangeHoldDuration={setHoldDurationSec}
-            viewMode={viewMode}
-            onChangeViewMode={setViewMode}
-            droneActive={droneActive}
-            onToggleDrone={handleToggleDrone}
-            droneVolume={droneVolume}
-            onChangeDroneVolume={handleChangeDroneVolume}
-            micActive={micActive}
-            micError={micError}
-            virtualMode={virtualMode}
-            virtualFreq={virtualFreq}
-            virtualSinging={virtualSinging}
-            onToggleVirtualMode={handleToggleVirtualMode}
-            onChangeVirtualPitch={handleChangeVirtualPitch}
-            onStartOrPause={handleStartOrPause}
-            onReplayReference={handleReplayReference}
-            onSkipStep={handleSkipStep}
-            onResetExercise={handleResetExercise}
-            onNextExercise={handleNextExercise}
-            onOpenProgress={() => handleSelectView('progress')}
-            onOpenGuide={() => handleSelectView('guide')}
-            onOpenFindSa={() => setWelcomeStep(1)}
-            liveReading={liveReading}
-            liveAlignment={liveAlignment}
-            targetCentsDiff={targetCentsDiff}
-            octaveHint={octaveHint}
-            holdSecondsElapsed={holdSecondsElapsed}
-            completedStats={completedStats}
-            historyRef={historyRef}
-            liveSemitoneRef={liveSemitoneRef}
-            liveAlignmentRef={liveAlignmentRef}
-            holdProgressRef={holdProgressRef}
-            lessonStatuses={lessonStatuses}
-            singAlongEnabled={singAlongEnabled}
-            onToggleSingAlong={handleToggleSingAlong}
-            struggling={struggling}
-            graduation={graduationSummary}
-          />
-        )}
+        {activeView === 'practice' &&
+          (isMobile ? (
+            <div className="space-y-4">
+              <div>
+                <h1 className="font-display text-2xl font-semibold text-slate-900">Lessons</h1>
+                <p className="text-sm text-slate-600">
+                  Score 70 or more to tick a lesson off and open the next one.
+                </p>
+              </div>
+              <LessonList
+                lessonStatuses={lessonStatuses}
+                currentLessonId={null}
+                graduation={graduationSummary}
+                onOpenLesson={handleOpenLessonInPlayer}
+                alwaysShowNextUp
+              />
+            </div>
+          ) : (
+            practiceView('desktop')
+          ))}
 
         {activeView === 'lab' && (
           <FreePitchLabView
@@ -1160,6 +1269,8 @@ export default function App() {
             liveSemitoneRef={liveSemitoneRef}
             liveAlignmentRef={liveAlignmentRef}
             holdProgressRef={holdProgressRef}
+            quickSettings={freeSingQuickSettings}
+            compact={isMobile}
           />
         )}
 
@@ -1216,6 +1327,8 @@ export default function App() {
           </span>
         </div>
       </footer>
+
+      <BottomTabBar activeView={activeView} onSelectView={handleSelectView} />
     </div>
   );
 }
