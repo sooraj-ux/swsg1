@@ -124,3 +124,11 @@ Microphone access needs a secure context: `localhost` or HTTPS.
 ## Deployment
 
 Every push to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which builds the site and publishes `dist/` to GitHub Pages.
+
+## Android app
+
+The Android app wraps this same web app with [Capacitor](https://capacitorjs.com), so every feature lands on both. The website and its GitHub Pages deploy are unchanged.
+
+- Every push and pull request runs **Build Android app** in the Actions tab. Open the run and download **SwaraLine-debug-apk** under *Artifacts*.
+- To install it, unzip the download, copy the `.apk` to your phone, open it, and allow installs from that source when Android asks.
+- To build locally (needs Node 24+, JDK 21 and Android Studio): `npm run android:sync`, then `npx cap open android`.
