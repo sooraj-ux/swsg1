@@ -143,7 +143,11 @@ const TAB_ICONS: Record<string, typeof BookOpen> = {
   guide: BookOpen,
 };
 
-/** Phones: the four main tabs as a fixed bar at the bottom of the screen. */
+/**
+ * Phones: the four main tabs in a floating pill near the bottom of the screen.
+ * The selected tab sits in a solid "bubble" that slides across with a small
+ * spring when you switch tabs (it moves straight there if reduced motion is on).
+ */
 export function BottomTabBar({
   activeView,
   onSelectView,
@@ -151,12 +155,25 @@ export function BottomTabBar({
   activeView: AppView;
   onSelectView: (view: AppView) => void;
 }) {
+  const activeIndex = Math.max(
+    0,
+    NAV_ITEMS.findIndex((item) => item.id === activeView)
+  );
   return (
     <nav
       aria-label="Main"
-      className="theme-ink md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-saffron-400/30 pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed inset-x-3 z-30 bottom-[calc(0.625rem+env(safe-area-inset-bottom))] rounded-[1.75rem] bg-[var(--tabbar-bg)] border border-[var(--tabbar-border)] shadow-[0_12px_32px_-10px_rgba(10,6,14,0.55),0_2px_6px_rgba(10,6,14,0.18)]"
     >
-      <div className="grid grid-cols-4">
+      <div className="relative grid grid-cols-4 p-1.5">
+        {/* The sliding bubble behind the selected tab */}
+        <span
+          aria-hidden="true"
+          className="absolute top-1.5 bottom-1.5 left-1.5 rounded-[1.375rem] bg-[var(--tabbar-bubble)] transition-transform duration-[380ms] ease-[cubic-bezier(0.34,1.45,0.64,1)]"
+          style={{
+            width: 'calc((100% - 0.75rem) / 4)',
+            transform: `translateX(${activeIndex * 100}%)`,
+          }}
+        />
         {NAV_ITEMS.map((item) => {
           const isActive = activeView === item.id;
           const Icon = TAB_ICONS[item.id] ?? BookOpen;
@@ -166,11 +183,11 @@ export function BottomTabBar({
               type="button"
               onClick={() => onSelectView(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 min-h-14 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-saffron-400 ${
-                isActive ? 'text-saffron-300' : 'text-slate-400 hover:text-slate-100'
+              className={`relative z-10 flex flex-col items-center justify-center gap-0.5 min-h-[3.25rem] rounded-[1.375rem] text-[11px] font-semibold transition-[color,transform] duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 ${
+                isActive ? 'text-[var(--tabbar-active)]' : 'text-slate-500'
               }`}
             >
-              <Icon className="w-5 h-5" aria-hidden="true" />
+              <Icon className="w-5 h-5" strokeWidth={isActive ? 2.4 : 2} aria-hidden="true" />
               {item.shortLabel ?? item.label}
             </button>
           );

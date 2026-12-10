@@ -1214,7 +1214,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col text-slate-900 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="min-h-screen flex flex-col text-slate-900 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <TopBar
         activeView={activeView}
         onSelectView={handleSelectView}
