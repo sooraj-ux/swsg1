@@ -106,6 +106,12 @@
   --color-blue-700: #7e2a1c;
   --color-blue-800: #64211a;
   --art-wave: #c98a1c;
+
+  /* Floating tab bar */
+  --tabbar-bg: #f6ecda;
+  --tabbar-border: #d8c6a6;
+  --tabbar-bubble: #e4cfa8;
+  --tabbar-active: #7e2a1c;
 }
 
 :root[data-theme='dark'] {
@@ -165,6 +171,12 @@
   --color-amber-950: #fffbeb;
 
   --art-wave: #f2b84b;
+
+  /* Floating tab bar: a lifted plum pill, a warm gold-brown bubble */
+  --tabbar-bg: #2b1f33;
+  --tabbar-border: #463552;
+  --tabbar-bubble: #4a3622;
+  --tabbar-active: #f8d08a;
 }
 
 :root[data-theme='dark'] body {
