@@ -15,6 +15,11 @@
   "dependencies": {
     "@capacitor/android": "^9.1.1",
     "@capacitor/core": "^9.1.1",
+    "@fontsource-variable/anek-devanagari": "^5.3.1",
+    "@fontsource-variable/anek-kannada": "^5.3.1",
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "@fontsource-variable/anek-tamil": "^5.3.1",
+    "@fontsource-variable/anek-telugu": "^5.3.1",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "lucide-react": "^0.546.0",

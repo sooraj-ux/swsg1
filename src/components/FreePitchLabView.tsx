@@ -81,7 +81,7 @@ export function FreePitchLabView({
               Free Sing
             </h1>
             <p className="text-sm text-slate-600">
-              Sing anything and see which note you are on. Tap a note below to practise just that one, or leave it on “Any note” and the gold lines will follow your voice.
+              Sing anything and see which note you are on. Tap a note below to practise just that one, or leave it on “Any note” and the glowing string will follow your voice.
             </p>
           </div>
 

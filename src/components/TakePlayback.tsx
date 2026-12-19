@@ -85,7 +85,7 @@ export function TakePlayback({ take, scale }: TakePlaybackProps) {
       const y = (semi: number) =>
         PAD_Y + (1 - (semi - minY) / (maxY - minY)) * (HEIGHT - 2 * PAD_Y);
 
-      ctx.fillStyle = '#1A1220';
+      ctx.fillStyle = '#12152B';
       ctx.fillRect(0, 0, width, HEIGHT);
 
       // Swara guide lines with labels
@@ -94,26 +94,32 @@ export function TakePlayback({ take, scale }: TakePlaybackProps) {
       for (const sw of scale) {
         const semi = sw.semitonesFromSa;
         if (semi < minY || semi > maxY) continue;
-        ctx.strokeStyle = 'rgba(214, 196, 170, 0.12)';
+        ctx.strokeStyle = 'rgba(201, 162, 92, 0.16)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(plotL, y(semi));
         ctx.lineTo(plotR, y(semi));
         ctx.stroke();
-        ctx.fillStyle = '#AB9884';
+        ctx.fillStyle = '#9A98B2';
         ctx.fillText(sw.label, 4, y(semi));
       }
 
-      // Target bands
-      ctx.fillStyle = 'rgba(242, 184, 75, 0.22)';
+      // Target strings, each with its glow
       for (const seg of segments) {
         const top = y(seg.target + tolSemis);
         const bottom = y(seg.target - tolSemis);
+        ctx.fillStyle = 'rgba(242, 184, 75, 0.14)';
         ctx.fillRect(x(seg.start), top, Math.max(1, x(seg.end) - x(seg.start)), bottom - top);
+        ctx.strokeStyle = 'rgba(201, 162, 92, 0.9)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x(seg.start), y(seg.target));
+        ctx.lineTo(x(seg.end), y(seg.target));
+        ctx.stroke();
       }
 
-      // The singer's pitch line: green while in tune, cream otherwise
-      ctx.lineWidth = 2;
+      // The singer's pitch line: thick gold while in tune, thin kumkum otherwise
+      ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       let prev: { px: number; py: number; inTune: boolean } | null = null;
       for (const p of take.trace) {
@@ -124,7 +130,8 @@ export function TakePlayback({ take, scale }: TakePlaybackProps) {
         const px = x(p.t);
         const py = y(p.voice);
         if (prev) {
-          ctx.strokeStyle = p.inTune ? '#34D399' : '#F4EDE1';
+          ctx.strokeStyle = p.inTune ? '#FFE3A3' : '#E0644F';
+          ctx.lineWidth = p.inTune ? 3 : 1.75;
           ctx.beginPath();
           ctx.moveTo(prev.px, prev.py);
           ctx.lineTo(px, py);
@@ -193,7 +200,7 @@ export function TakePlayback({ take, scale }: TakePlaybackProps) {
         <div>
           <div className="text-sm font-semibold text-slate-800">Hear your attempt</div>
           <div className="text-[11px] text-slate-500">
-            Your voice (green = in tune) against the target notes. Tap the picture to jump.
+            Your voice (gold = in tune) against the target notes. Tap the picture to jump.
           </div>
         </div>
         {take.audioUrl && (

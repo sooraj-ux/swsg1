@@ -126,7 +126,8 @@ export default function App() {
   // First-visit walkthrough. null = closed, otherwise the step to open on.
   const [welcomeStep, setWelcomeStep] = useState<number | null>(() => {
     try {
-      return localStorage.getItem('swaraline.welcomed') ? null : 0;
+      // First visit: go straight to finding your Sa (the intro is one tap away).
+      return localStorage.getItem('swaraline.welcomed') ? null : 1;
     } catch {
       return 0;
     }

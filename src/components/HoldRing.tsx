@@ -31,7 +31,7 @@ export function HoldRing({ progress, totalSec, size = 72, label = 'Hum progress'
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={done ? '#10B981' : 'var(--color-saffron-400)'}
+          stroke={done ? 'var(--color-saffron-500)' : 'var(--color-saffron-400)'}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}

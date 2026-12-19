@@ -22,25 +22,26 @@ interface WelcomeFlowProps {
 }
 
 
-/** Mini picture of the pitch screen: a wavy voice line settling between two gold lines. */
+/** Mini picture of the pitch screen: a wavy voice line settling onto the glowing string. */
 function PitchPicture() {
   return (
     <svg viewBox="0 0 320 120" className="theme-ink w-full h-auto rounded-xl bg-slate-900" aria-hidden="true">
-      <rect x="0" y="44" width="320" height="32" fill="rgba(242,184,75,0.14)" />
-      <line x1="0" y1="44" x2="320" y2="44" stroke="#F2B84B" strokeWidth="2" />
-      <line x1="0" y1="76" x2="320" y2="76" stroke="#F2B84B" strokeWidth="2" />
-      <path
-        d="M10 104 C 40 100, 60 92, 80 84 S 120 66, 140 62 S 180 58, 200 60 S 260 60, 300 60"
-        fill="none"
-        stroke="#34D399"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-      <circle cx="300" cy="60" r="7" fill="#34D399" />
-      <text x="14" y="38" fill="#F8D08A" fontSize="12" fontFamily="sans-serif">
-        target: stay between the lines
+      <defs>
+        <linearGradient id="pp-glow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#F2B84B" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#F2B84B" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#F2B84B" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="44" width="320" height="32" fill="url(#pp-glow)" />
+      <line x1="0" y1="60" x2="320" y2="60" stroke="#F2B84B" strokeWidth="2.5" />
+      <path d="M10 104 C 40 100, 60 92, 80 84 S 120 70, 140 66" fill="none" stroke="#E0644F" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M140 66 S 180 59, 200 60 S 260 60, 300 60" fill="none" stroke="#FFE3A3" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="300" cy="60" r="7" fill="#FFE3A3" />
+      <text x="14" y="34" fill="#F8D08A" fontSize="13" fontFamily="'Anek Latin Variable', sans-serif">
+        the note: a glowing string
       </text>
-      <text x="14" y="116" fill="#AB9884" fontSize="11" fontFamily="sans-serif">
+      <text x="14" y="116" fill="#9A98B2" fontSize="12" fontFamily="'Anek Latin Variable', sans-serif">
         your voice
       </text>
     </svg>
@@ -102,7 +103,7 @@ export function WelcomeFlow({
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[rgba(12,7,16,0.6)] backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[rgba(8,10,26,0.6)] backdrop-blur-sm p-0 sm:p-4"
     >
       <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl">
         <div className="flex items-center justify-between px-5 pt-4">
@@ -134,7 +135,7 @@ export function WelcomeFlow({
                 {[
                   ['Listen', 'You hear a note, for example “Sa”.'],
                   ['Sing it back', 'Sing “saaa” and watch your voice draw a line.'],
-                  ['Stay between the gold lines', 'The line turns green when you are in tune. Hold it for a moment and you move to the next note.'],
+                  ['Stay on the glowing string', 'Your line turns thick and gold when you are in tune. Hold it while the string lights up, and you move to the next note.'],
                 ].map(([title, text], i) => (
                   <li key={title} className="flex gap-3">
                     <span className="grid place-items-center w-6 h-6 shrink-0 rounded-full bg-saffron-300/50 text-slate-900 text-xs font-bold">
@@ -162,8 +163,13 @@ export function WelcomeFlow({
             <>
               <div className="space-y-2">
                 <h2 id="welcome-title" className="font-display text-2xl font-semibold">
-                  Find your home note, <span className="italic">Sa</span>
+                  Find your home note, Sa
                 </h2>
+                {initialStep === 1 && (
+                  <p className="text-base text-slate-900">
+                    Welcome to SwaraLine. Before anything else, let&apos;s find the note that suits your voice.
+                  </p>
+                )}
                 <p className="text-sm text-slate-600 leading-relaxed">
                   In Indian music every song is built on a starting note called <strong>Sa</strong>.
                   Everyone&apos;s voice is different, so we&apos;ll set Sa to suit <em>your</em> voice.
@@ -270,7 +276,13 @@ export function WelcomeFlow({
                   onClick={() => setStep(0)}
                   className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900"
                 >
-                  <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back
+                  {initialStep === 1 ? (
+                    'How does this app work?'
+                  ) : (
+                    <>
+                      <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back
+                    </>
+                  )}
                 </button>
                 <button
                   type="button"

@@ -36,6 +36,9 @@ import {
   TuningSystem,
 } from '../types/music';
 import { InfoTip } from './InfoTip';
+import { GlossaryText } from './Glossary';
+import { SwaraGlyph } from './SwaraGlyph';
+import { buzzOnNote } from '../utils/haptics';
 import { PitchCanvas } from './PitchCanvas';
 import { ShrutiPicker } from './ShrutiPicker';
 import { TakePlayback } from './TakePlayback';
@@ -109,7 +112,7 @@ export interface GraduationSummary {
 }
 
 const AKAARA_TIP =
-  'Tight vowels like “ee” can pull your voice off pitch. Try humming “Mmm” or singing “Aaa” to find the band first.';
+  'Tight vowels like “ee” can pull your voice off pitch. Try humming “Mmm” or singing “Aaa” to find the string first.';
 
 export function GuidedPracticeView({
   scale,
@@ -166,6 +169,10 @@ export function GuidedPracticeView({
   useEffect(() => {
     if (isPlayer && phase === 'exercise_complete') window.scrollTo({ top: 0 });
   }, [isPlayer, phase]);
+  // Optional buzz the moment the voice lands on the note
+  useEffect(() => {
+    if (phase === 'singing' && liveAlignment === 'in_tune') buzzOnNote();
+  }, [phase, liveAlignment]);
   const isPairs = exercise.mode === 'connected_pairs';
   const isGraduation = exercise.mode === 'graduation';
   const pairPartner =
@@ -211,7 +218,7 @@ export function GuidedPracticeView({
   const coach = ((): { tone: CoachTone; title: string; sub?: string } => {
     const name = targetSwara.label;
     if (phase === 'exercise_complete') {
-      return { tone: 'done', title: 'Lesson complete!', sub: 'See how you did below.' };
+      return { tone: 'done', title: 'Lesson complete', sub: 'Here’s how it went.' };
     }
     if (phase === 'idle') {
       return {
@@ -237,13 +244,13 @@ export function GuidedPracticeView({
       return { tone: 'idle', title: 'Turn on your mic to sing', sub: 'Tap “Turn on Mic” at the top of the screen.' };
     }
     if (liveAlignment === 'in_tune') {
-      return { tone: 'good', title: 'Perfect! Hold it there', sub: 'Keep the note steady until the bar fills.' };
+      return { tone: 'good', title: 'That’s it. Hold it there', sub: 'Keep it steady while the string lights up.' };
     }
     if (liveAlignment === 'flat') {
-      return { tone: 'low', title: 'A little higher', sub: 'Your voice is below the gold lines.' };
+      return { tone: 'low', title: 'A little higher', sub: 'Your voice is under the glowing string.' };
     }
     if (liveAlignment === 'sharp') {
-      return { tone: 'high', title: 'A little lower', sub: 'Your voice is above the gold lines.' };
+      return { tone: 'high', title: 'A little lower', sub: 'Your voice is over the glowing string.' };
     }
     if (pairPartner) {
       return {
@@ -260,11 +267,11 @@ export function GuidedPracticeView({
 
   const coachStyles: Record<CoachTone, string> = {
     idle: 'bg-slate-100 border-slate-200 text-slate-900',
-    listen: 'bg-saffron-300/25 border-saffron-400/60 text-slate-900',
-    good: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+    listen: 'bg-slate-50 border-brass-400/50 text-slate-900',
+    good: 'bg-saffron-300/20 border-saffron-400 text-slate-900',
     low: 'bg-red-50 border-red-200 text-red-900',
     high: 'bg-amber-50 border-amber-300 text-amber-950',
-    done: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+    done: 'bg-saffron-300/20 border-saffron-400 text-slate-900',
   };
 
   const CoachIcon =
@@ -279,15 +286,6 @@ export function GuidedPracticeView({
             : phase === 'idle'
               ? Music
               : Mic;
-
-  const scoreMessage =
-    avgSessionScore === null
-      ? ''
-      : avgSessionScore >= 85
-        ? 'Excellent! You were right on the notes.'
-        : avgSessionScore >= 65
-          ? 'Good work. Most of your notes were in tune.'
-          : 'Nice start! It gets easier with practice. Try the Easy setting or sing this lesson again.';
 
   const avgOf = (values: Array<number | null>): number | null => {
     const known = values.filter((v): v is number => v !== null);
@@ -357,7 +355,8 @@ export function GuidedPracticeView({
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-none">
             {targetSwara.label}
-            <span className="ml-3 text-3xl sm:text-4xl font-normal text-blue-700">
+            <SwaraGlyph id={targetSwara.id} className="ml-3 font-medium text-brass-400" />
+            <span className="ml-3 text-xl sm:text-2xl font-normal text-slate-500">
               {targetSwara.swarasthana}
             </span>
           </h1>
@@ -385,20 +384,22 @@ export function GuidedPracticeView({
           </span>
           <div className="min-w-0">
             <p className="text-base sm:text-lg font-semibold leading-tight">{coach.title}</p>
-            {coach.sub && <p className="text-xs sm:text-sm opacity-80 mt-0.5">{coach.sub}</p>}
+            {coach.sub && <p className="text-sm opacity-80 mt-0.5">{coach.sub}</p>}
           </div>
         </div>
         {phase === 'singing' && hasInput && (
-          <div className="mt-3 flex items-center gap-2">
-            <div className="flex-1 h-2 rounded-full bg-white/70 overflow-hidden" aria-hidden="true">
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-[width] duration-100"
-                style={{ width: `${Math.round(holdFraction * 100)}%` }}
-              />
-            </div>
-            <span className="text-[11px] font-medium opacity-80 whitespace-nowrap">
-              Hold {holdSecondsElapsed.toFixed(1)} / {holdDurationSec.toFixed(1)}s
-            </span>
+          <div
+            className="mt-3 h-1.5 rounded-full bg-white/60 overflow-hidden"
+            role="progressbar"
+            aria-label="How long you've held the note"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(holdFraction * 100)}
+          >
+            <div
+              className="h-full rounded-full bg-saffron-500 transition-[width] duration-100"
+              style={{ width: `${Math.round(holdFraction * 100)}%` }}
+            />
           </div>
         )}
       </div>
@@ -465,17 +466,8 @@ export function GuidedPracticeView({
     <>
       {/* How to read the picture + view options */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-flex gap-0.5" aria-hidden="true">
-              <span className="w-2 h-[3px] rounded bg-emerald-400" />
-              <span className="w-2 h-[3px] rounded bg-rose-400" />
-            </span>
-            Your voice: green = in tune, red = off
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-4 h-2.5 rounded-sm border-y-2 border-saffron-400 bg-saffron-300/30" aria-hidden="true" /> Target: stay inside
-          </span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+          <VoiceLegend />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="How much to show" className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-full">
@@ -516,7 +508,7 @@ export function GuidedPracticeView({
         <button
           type="button"
           onClick={onStartOrPause}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 focus-visible:ring-offset-2 ${
+          className={`inline-flex items-center justify-center gap-2 px-4 py-3.5 text-base font-semibold rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 focus-visible:ring-offset-2 ${
             isRunning ? 'bg-slate-900 text-white hover:bg-slate-800' : 'bg-blue-700 text-white hover:bg-blue-800'
           }`}
         >
@@ -555,14 +547,14 @@ export function GuidedPracticeView({
             <div>
               <p className="text-sm font-semibold text-slate-900">Demo voice</p>
               <p className="text-xs text-slate-500">
-                No microphone needed. Press “Sing”, then drag the slider to move the line between the gold lines.
+                No microphone needed. Press “Sing”, then drag the slider to move your line onto the glowing string.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onChangeVirtualPitch(virtualFreq, !virtualSinging)}
               className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
-                virtualSinging ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-blue-700 text-white hover:bg-blue-800'
+                virtualSinging ? 'bg-slate-900 text-white hover:bg-slate-800' : 'bg-blue-700 text-white hover:bg-blue-800'
               }`}
             >
               {virtualSinging ? 'Stop' : 'Sing'}
@@ -609,16 +601,17 @@ export function GuidedPracticeView({
                   isCurrent
                     ? 'bg-saffron-300/30 border-saffron-500 text-slate-900 shadow-[0_0_0_3px_rgba(242,184,75,0.2)]'
                     : completedStat
-                      ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900 hover:bg-emerald-50'
+                      ? 'bg-white border-brass-400/60 text-slate-900 hover:bg-slate-50'
                       : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'
                 }`}
               >
                 <span className="font-display text-base font-semibold leading-tight">{note.label}</span>
-                <span className="text-[11px] text-slate-500 mt-0.5">
-                  {completedStat ? `${completedStat.overallScore} pts` : note.swarasthana}
+                <span className="text-xs text-slate-500 mt-0.5">
+                  <SwaraGlyph id={note.id} className="mr-1" />
+                  {note.swarasthana}
                 </span>
                 {completedStat && (
-                  <Check className="w-3.5 h-3.5 text-emerald-600 absolute top-1.5 right-1.5" aria-hidden="true" />
+                  <Check className="w-3.5 h-3.5 text-brass-400 absolute top-1.5 right-1.5" aria-label="Sung" />
                 )}
               </button>
             );
@@ -631,10 +624,10 @@ export function GuidedPracticeView({
   const tipBar = (
     <>
       {/* One simple singing tip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200/80 text-sm text-slate-600">
         <span>
           <strong className="text-slate-900">Tip: </strong>
-          {liveTip}
+          <GlossaryText text={liveTip} />
         </span>
         <button
           type="button"
@@ -647,204 +640,191 @@ export function GuidedPracticeView({
     </>
   );
 
+  // What to do next: the weakest note if it clearly needs work, else move on (or try again).
+  const primaryAction: { label: string; onClick: () => void } =
+    showWeakest && weakestStat
+      ? { label: `Try ${weakestStat.swaraLabel} again`, onClick: () => onSelectStep(weakestStat.stepIndex) }
+      : passedThisTime || (isGraduation && graduation.lastAttempt?.passed)
+        ? { label: 'Next lesson', onClick: onNextExercise }
+        : { label: 'Sing this lesson again', onClick: onResetExercise };
+
+  const summary = summarizeTake(completedStats, toleranceCents, avgSessionScore, avgSessionStability);
+
   const resultsCard = (
     <>
-      <div className="bg-white border border-emerald-200 rounded-2xl p-5 space-y-4">
-        <div className="space-y-1">
-          <h2 className="font-display text-2xl font-semibold text-slate-900">Well done!</h2>
-          <p className="text-sm text-slate-600">{scoreMessage}</p>
-        </div>
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4" aria-live="polite">
+        <h2 className="font-display text-2xl font-semibold text-slate-900 leading-snug max-w-[34ch]">
+          {summary}
+        </h2>
 
         {isGraduation ? (
           <div
             className={`rounded-xl border px-4 py-3 text-sm ${
               graduation.lastAttempt?.passed
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                : 'bg-saffron-300/15 border-saffron-300 text-slate-800'
+                ? 'bg-saffron-300/20 border-saffron-400/60 text-slate-900'
+                : 'bg-slate-50 border-slate-200 text-slate-800'
             }`}
           >
             <p className="font-semibold">
               {graduation.lastAttempt?.passed
                 ? graduation.daysPassed >= graduation.daysNeeded
-                  ? 'Stage 1 complete! You passed on 3 different days.'
+                  ? 'Stage 1 complete. You passed on 3 different days.'
                   : `Passed today. ${graduation.daysPassed} of ${graduation.daysNeeded} days done.`
                 : 'Not passed this time.'}
             </p>
-            <p className="text-xs mt-0.5 opacity-90">
+            <p className="mt-0.5 opacity-90">
               {graduation.lastAttempt?.passed
                 ? graduation.daysPassed >= graduation.daysNeeded
-                  ? 'Your pitch control is steady. Tala and the three speeds are next, coming in a future update.'
+                  ? 'Your pitch control is steady. Tala and the three speeds come in a future update.'
                   : 'Come back on another day and pass again. Spreading practice over days is what makes it stick.'
                 : graduation.lastAttempt?.weakest
-                  ? `${graduation.lastAttempt.weakest.label} was inside the lines ${graduation.lastAttempt.weakest.pct}% of the time. You need 80% on every note.`
-                  : 'You need to stay inside the lines 80% of the time on every note.'}
+                  ? `${graduation.lastAttempt.weakest.label} was on the string ${graduation.lastAttempt.weakest.pct}% of the time. You need 80% on every note.`
+                  : 'You need to stay on the string 80% of the time on every note.'}
             </p>
           </div>
         ) : (
-          <p
-            className={`flex items-center gap-2 text-sm font-medium ${
-              passedThisTime ? 'text-emerald-800' : 'text-slate-700'
-            }`}
-          >
+          <p className="flex items-center gap-2 text-sm text-slate-700">
             {passedThisTime ? (
               <>
-                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Check className="w-4 h-4 shrink-0 text-brass-400" aria-hidden="true" />
                 {nextUp.lesson.id !== exercise.id && !nextUp.complete
                   ? `Lesson ticked off. Next up: ${nextUp.lesson.title}.`
                   : 'Lesson ticked off.'}
               </>
             ) : (
-              <>Score {exercise.unlockThreshold} or more to tick this lesson off.</>
+              <>
+                You scored {avgSessionScore ?? 0}. Score {exercise.unlockThreshold} to tick this lesson off.
+              </>
             )}
           </p>
         )}
 
-        {showWeakest && weakestStat && (
+        {scoreTips.length > 0 && (
+          <p className="text-base text-slate-700 border-l-2 border-brass-400 pl-3">
+            <GlossaryText text={scoreTips[0]} />
+          </p>
+        )}
+
+        {lastTake && lastTake.trace.length > 0 && <TakePlayback take={lastTake} scale={scale} />}
+
+        <div className="space-y-2">
           <button
             type="button"
-            onClick={() => onSelectStep(weakestStat.stepIndex)}
-            className="w-full flex items-center justify-between gap-3 text-left rounded-2xl bg-saffron-400 px-4 py-3 text-slate-950 hover:bg-saffron-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-500 focus-visible:ring-offset-2"
+            onClick={primaryAction.onClick}
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-base font-semibold rounded-full bg-blue-700 text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 focus-visible:ring-offset-2"
           >
-            <span className="min-w-0">
-              <span className="block text-base font-semibold">Practise {weakestStat.swaraLabel} again</span>
-              <span className="block text-xs text-slate-800">
-                Scored {weakestStat.overallScore} out of 100. Restarts the lesson from this note.
-              </span>
-            </span>
-            <RotateCcw className="w-5 h-5 shrink-0" aria-hidden="true" />
+            {primaryAction.label}
           </button>
-        )}
-
-        <div className="grid grid-cols-3 gap-3 py-3 border-y border-slate-100">
-          <div>
-            <div className="text-xs text-slate-500">Score</div>
-            <div className="font-display text-2xl font-semibold text-emerald-700 mt-0.5">
-              {avgSessionScore ?? 0}
-              <span className="text-sm text-slate-400 font-normal"> / 100</span>
-            </div>
-          </div>
-          <div>
-            <div className="flex items-center gap-1 text-xs text-slate-500">
-              Closeness
-              <InfoTip term="Closeness (cents)">
-                How far you were from the exact note, on average. Notes are measured in
-                “cents”: 100 cents is the gap between two neighbouring piano keys. Under 15 is
-                excellent, under 25 is good.
-              </InfoTip>
-            </div>
-            <div className="font-display text-2xl font-semibold text-slate-900 mt-0.5">
-              ±{avgSessionDeviation ?? 0}
-              <span className="text-sm text-slate-400 font-normal"> cents</span>
-            </div>
-          </div>
-          <div>
-            <div className="flex items-center gap-1 text-xs text-slate-500">
-              Steadiness
-              <InfoTip term="Steadiness" align="right">
-                How still your voice stayed while holding each note. 100% means a perfectly
-                steady line.
-              </InfoTip>
-            </div>
-            <div className="font-display text-2xl font-semibold text-slate-900 mt-0.5">
-              {avgSessionStability ?? 0}%
-            </div>
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm">
+            {primaryAction.onClick !== onNextExercise && (
+              <button type="button" onClick={onNextExercise} className="py-1.5 text-slate-600 hover:text-slate-900 underline-offset-4 hover:underline">
+                Next lesson
+              </button>
+            )}
+            {primaryAction.onClick !== onResetExercise && (
+              <button type="button" onClick={onResetExercise} className="py-1.5 text-slate-600 hover:text-slate-900 underline-offset-4 hover:underline">
+                Sing this again
+              </button>
+            )}
+            <button type="button" onClick={onOpenProgress} className="py-1.5 text-slate-600 hover:text-slate-900 underline-offset-4 hover:underline">
+              See my progress
+            </button>
           </div>
         </div>
-
-        <div className="grid grid-cols-2 gap-3 pb-3 border-b border-slate-100">
-          <div>
-            <div className="flex items-center gap-1 text-xs text-slate-500">
-              Time on the note
-              <InfoTip term="Time on the note">
-                How much of the time your voice stayed between the two lines, after the first
-                moment of each note. 80% or more is very good.
-              </InfoTip>
-            </div>
-            <div className="font-display text-2xl font-semibold text-slate-900 mt-0.5">
-              {avgTimeInBand === null ? '–' : `${Math.round(avgTimeInBand)}%`}
-            </div>
-          </div>
-          <div>
-            <div className="flex items-center gap-1 text-xs text-slate-500">
-              Finding the note
-              <InfoTip term="Finding the note" align="right">
-                How long it took, on average, from when you started singing until your voice
-                settled on the note. Under half a second is quick.
-              </InfoTip>
-            </div>
-            <div className="font-display text-2xl font-semibold text-slate-900 mt-0.5">
-              {avgSettlingMs === null ? '–' : (avgSettlingMs / 1000).toFixed(1)}
-              <span className="text-sm text-slate-400 font-normal"> sec</span>
-            </div>
-          </div>
-        </div>
-
-        {lastTake && lastTake.trace.length > 0 && (
-          <div className="pb-3 border-b border-slate-100">
-            <TakePlayback take={lastTake} scale={scale} />
-          </div>
-        )}
 
         {completedStats.length > 0 && (
-          <details className="group">
-            <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-full border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400">
-              <ListChecks className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="group-open:hidden">Show note-by-note</span>
-              <span className="hidden group-open:inline">Hide note-by-note</span>
+          <details className="group border-t border-slate-200 pt-3">
+            <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-slate-700 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 rounded">
+              <ListChecks className="w-4 h-4" aria-hidden="true" />
+              <span className="group-open:hidden">See details</span>
+              <span className="hidden group-open:inline">Hide details</span>
             </summary>
-            <ul className="mt-2 divide-y divide-slate-100">
-              {completedStats.map((st) => (
-                <li key={st.stepIndex} className="flex items-center gap-3 py-1.5">
-                  <span className="w-9 font-display font-semibold text-slate-900">{st.swaraLabel}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${
-                          st.overallScore >= 85
-                            ? 'bg-emerald-500'
-                            : st.overallScore >= 65
-                              ? 'bg-saffron-400'
-                              : 'bg-rose-400'
-                        }`}
-                        style={{ width: `${Math.max(4, st.overallScore)}%` }}
-                      />
+
+            <div className="mt-3 space-y-4">
+              <dl className="grid grid-cols-2 sm:grid-cols-5 gap-x-4 gap-y-3 text-sm">
+                <div>
+                  <dt className="text-slate-500">Score</dt>
+                  <dd className="font-semibold text-slate-900 tabular-nums">{avgSessionScore ?? 0} of 100</dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1 text-slate-500">
+                    Closeness
+                    <InfoTip term="Closeness (cents)">
+                      How far you were from the exact note, on average. Notes are measured in
+                      “cents”: 100 cents is the gap between two neighbouring piano keys. Under 15 is
+                      excellent, under 25 is good.
+                    </InfoTip>
+                  </dt>
+                  <dd className="font-semibold text-slate-900 tabular-nums">±{avgSessionDeviation ?? 0} cents</dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1 text-slate-500">
+                    Steadiness
+                    <InfoTip term="Steadiness" align="right">
+                      How still your voice stayed while holding each note. 100% means a perfectly
+                      steady line.
+                    </InfoTip>
+                  </dt>
+                  <dd className="font-semibold text-slate-900 tabular-nums">{avgSessionStability ?? 0}%</dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1 text-slate-500">
+                    On the note
+                    <InfoTip term="Time on the note">
+                      How much of the time your voice stayed on the string, after the first
+                      moment of each note. 80% or more is very good.
+                    </InfoTip>
+                  </dt>
+                  <dd className="font-semibold text-slate-900 tabular-nums">
+                    {avgTimeInBand === null ? '–' : `${Math.round(avgTimeInBand)}%`}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1 text-slate-500">
+                    Finding it
+                    <InfoTip term="Finding the note" align="right">
+                      How long it took, on average, from when you started singing until your voice
+                      settled on the note. Under half a second is quick.
+                    </InfoTip>
+                  </dt>
+                  <dd className="font-semibold text-slate-900 tabular-nums">
+                    {avgSettlingMs === null ? '–' : `${(avgSettlingMs / 1000).toFixed(1)} sec`}
+                  </dd>
+                </div>
+              </dl>
+
+              <ul className="divide-y divide-slate-200/70">
+                {completedStats.map((st) => (
+                  <li key={st.stepIndex} className="flex items-center gap-3 py-2">
+                    <span className="w-10 font-display font-semibold text-slate-900">{st.swaraLabel}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            st.overallScore >= 85 ? 'bg-saffron-400' : st.overallScore >= 65 ? 'bg-brass-400' : 'bg-blue-500'
+                          }`}
+                          style={{ width: `${Math.max(4, st.overallScore)}%` }}
+                        />
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">{noteFeedback(st, toleranceCents)}</div>
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">{noteFeedback(st, toleranceCents)}</div>
-                  </div>
-                  <span className="w-8 text-right text-sm tabular-nums text-slate-700">{st.overallScore}</span>
-                </li>
-              ))}
-            </ul>
+                    <span className="w-8 text-right text-sm tabular-nums text-slate-700">{st.overallScore}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {scoreTips.length > 1 && (
+                <ul className="space-y-1 text-sm text-slate-700">
+                  {scoreTips.slice(1).map((tip) => (
+                    <li key={tip}>
+                      <GlossaryText text={tip} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </details>
         )}
-
-
-        {scoreTips.length > 0 && (
-          <ul className="space-y-1 text-sm text-slate-700">
-            {scoreTips.map((tip) => (
-              <li key={tip} className="flex gap-2">
-                <span aria-hidden="true" className="text-saffron-600">•</span>
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onNextExercise}
-            className="px-5 py-2.5 text-sm font-semibold rounded-full bg-blue-700 text-white hover:bg-blue-800"
-          >
-            Next lesson
-          </button>
-          <button type="button" onClick={onResetExercise} className={secondaryBtn}>
-            Sing this again
-          </button>
-          <button type="button" onClick={onOpenProgress} className={secondaryBtn}>
-            See my progress
-          </button>
-        </div>
       </div>
     </>
   );
@@ -898,7 +878,7 @@ export function GuidedPracticeView({
                     role="menu"
                     className="absolute right-0 top-full mt-1 z-50 w-56 rounded-2xl bg-white text-slate-800 shadow-xl border border-slate-200 p-1.5"
                   >
-                    <p className="px-3 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="px-3 pt-1.5 pb-1 text-xs font-semibold text-slate-500">
                       Show
                     </p>
                     {(['focused', 'octave'] as const).map((mode) => (
@@ -938,7 +918,7 @@ export function GuidedPracticeView({
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-xl mx-auto px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+        <main className={`flex-1 w-full max-w-xl mx-auto px-3 pt-3 space-y-3 ${finished ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : 'pb-0'}`}>
           {finished ? (
             <>
               {resultsCard}
@@ -967,18 +947,17 @@ export function GuidedPracticeView({
                 {coachBanner}
                 {alerts}
                 {canvasEl}
-                <p className="flex items-center gap-3 text-[11px] text-slate-600">
-                  <span className="inline-flex gap-0.5" aria-hidden="true">
-                    <span className="w-2 h-[3px] rounded bg-emerald-400" />
-                    <span className="w-2 h-[3px] rounded bg-rose-400" />
-                  </span>
-                  Your voice: green = in tune, red = off
-                </p>
+                <div className="text-xs text-slate-600">
+                  <VoiceLegend />
+                </div>
                 {demoPanel}
                 {noteChips}
-                {controls}
               </div>
               {tipBar}
+              {/* Main actions stay at the bottom, where a thumb reaches */}
+              <div className="sticky bottom-0 z-20 -mx-3 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[var(--color-page)] via-[var(--color-page)] to-transparent">
+                {controls}
+              </div>
             </>
           )}
         </main>
@@ -1052,4 +1031,62 @@ function noteFeedback(st: CompletedNoteStat, toleranceCents: number): string {
   if (st.timeInBandPct < 60) parts.push(`on the note ${st.timeInBandPct}% of the time`);
   if (parts.length === 0) return st.overallScore >= 85 ? 'Spot on' : 'Good';
   return parts.slice(0, 2).join(', ');
+}
+
+/** The key to the picture: how your voice and the target look. */
+function VoiceLegend() {
+  return (
+    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <span className="inline-flex items-center gap-1.5">
+        <svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true" className="shrink-0">
+          <line x1="1" y1="5" x2="12" y2="5" stroke="#E0644F" strokeWidth="2" strokeLinecap="round" />
+          <line x1="15" y1="5" x2="25" y2="5" stroke="#F2B84B" strokeWidth="4.5" strokeLinecap="round" />
+        </svg>
+        Your voice: thin red when off, thick gold on the note
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true" className="shrink-0">
+          <rect x="0" y="1" width="18" height="8" rx="4" fill="rgba(242,184,75,0.25)" />
+          <line x1="0" y1="5" x2="18" y2="5" stroke="#C9A25C" strokeWidth="1.75" />
+        </svg>
+        The glowing string is the note to sing
+      </span>
+    </span>
+  );
+}
+
+/**
+ * One plain sentence about the whole lesson: how it went overall and the one
+ * thing to fix first, e.g. "Steady, but you start a little low on Ga."
+ */
+function summarizeTake(
+  stats: CompletedNoteStat[],
+  toleranceCents: number,
+  score: number | null,
+  steadiness: number | null
+): string {
+  if (stats.length === 0 || score === null) return 'Lesson done.';
+  const weakest = stats.reduce((w, st) => (st.overallScore < w.overallScore ? st : w));
+  const name = weakest.swaraLabel;
+  let issue: string | null = null;
+  if (weakest.overallScore < 80) {
+    const off = weakest.meanSignedCents;
+    if (Math.abs(off) >= Math.max(8, toleranceCents * 0.4)) {
+      issue = off < 0 ? `you sing a little low on ${name}` : `you sing a little high on ${name}`;
+    } else if (weakest.settlingMs !== null && weakest.settlingMs > 700) {
+      issue = `${name} takes you a moment to find`;
+    } else if (weakest.stabilityScore < 70) {
+      issue = `${name} wobbles a little`;
+    } else if (weakest.driftCentsPerSec !== null && Math.abs(weakest.driftCentsPerSec) >= 6) {
+      issue = weakest.driftCentsPerSec < 0 ? `${name} sinks as you hold it` : `${name} creeps up as you hold it`;
+    } else {
+      issue = `${name} needs a little more work`;
+    }
+  }
+  const steady = steadiness !== null && steadiness >= 80;
+  if (!issue) return score >= 85 ? 'Right on every note. Lovely, steady singing.' : 'Every note was close. Well done.';
+  if (score >= 85) return `Right on the notes, but ${issue}.`;
+  if (steady) return `Steady, but ${issue}.`;
+  if (score >= 65) return `Mostly in tune, but ${issue}.`;
+  return `A good start. For now, ${issue}.`;
 }
