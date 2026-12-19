@@ -6,6 +6,8 @@ import { ShrutiOption, TolerancePresetId, TuningSystem } from '../types/music';
 import { HoldRing } from './HoldRing';
 import { InfoTip } from './InfoTip';
 import { ShrutiPicker } from './ShrutiPicker';
+import { SWARA_SCRIPTS, setSwaraScript, useSwaraScript } from '../utils/swaraScript';
+import { canVibrate, setBuzzEnabled, useBuzzEnabled } from '../utils/haptics';
 
 // ---------------------------------------------------------------------------
 // The one settings panel used everywhere: the Lessons sidebar on desktop, and
@@ -86,6 +88,9 @@ export function QuickSettingsPanel(props: QuickSettingsProps) {
     tuning,
     onChangeTuning,
   } = props;
+
+  const script = useSwaraScript();
+  const buzz = useBuzzEnabled();
 
   // --- Find my Sa: hum for 1.5 s, right here ---
   const [humming, setHumming] = useState(false);
@@ -172,7 +177,7 @@ export function QuickSettingsPanel(props: QuickSettingsProps) {
         <span className="flex items-center gap-1 text-sm font-semibold text-slate-800">
           Difficulty
           <InfoTip term="Difficulty">
-            Sets how far apart the two gold lines are. On Easy you can be a little off and still
+            Sets how wide the glow around the string is. On Easy you can be a little off and still
             count as in tune. On Hard you need to be very close to the exact note.
           </InfoTip>
         </span>
@@ -206,7 +211,7 @@ export function QuickSettingsPanel(props: QuickSettingsProps) {
 
       {/* Practice aids */}
       <div className="pt-4 border-t border-slate-100 space-y-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Practice aids</p>
+        <p className="text-sm font-semibold text-slate-500">Practice aids</p>
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -248,7 +253,7 @@ export function QuickSettingsPanel(props: QuickSettingsProps) {
                 Sing-along tone
                 <InfoTip term="Sing-along tone">
                   The note keeps playing softly while you look for it, so you can sing along with
-                  it. It fades away once your line turns green. Works best with headphones.
+                  it. It fades away once your line turns gold. Works best with headphones.
                 </InfoTip>
               </span>
               <p className="text-xs text-slate-500">The note plays softly until you find it</p>
@@ -268,6 +273,42 @@ export function QuickSettingsPanel(props: QuickSettingsProps) {
           />
         </summary>
         <div className="pt-4 space-y-4">
+          <div className="space-y-2">
+            <span className="block text-xs font-semibold text-slate-700">Swara letters</span>
+            <p className="text-xs text-slate-500">Show the notes in a script you read, next to Sa Ri Ga.</p>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Swara letters">
+              {SWARA_SCRIPTS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={script === opt.id}
+                  onClick={() => setSwaraScript(opt.id)}
+                  className={`px-3 py-1.5 text-sm rounded-full border transition-colors ${
+                    script === opt.id
+                      ? 'bg-saffron-400 border-saffron-400 text-slate-950 font-semibold'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {opt.id === 'latin' ? opt.label : <span lang={opt.id === 'tamil' ? 'ta' : opt.id === 'devanagari' ? 'sa' : opt.id === 'kannada' ? 'kn' : 'te'}>{opt.sample}</span>}
+                  {opt.id !== 'latin' && <span className="sr-only"> ({opt.label})</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {canVibrate && (
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <span className="block text-xs font-semibold text-slate-700">Buzz when you find the note</span>
+                <p className="text-xs text-slate-500">
+                  A short tap on your phone. If your line jumps when it buzzes, the mic is hearing it: turn this off.
+                </p>
+              </div>
+              <Switch on={buzz} onClick={() => setBuzzEnabled(!buzz)} label="Buzz when you find the note" />
+            </div>
+          )}
+
           {hold && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">

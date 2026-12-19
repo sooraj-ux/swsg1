@@ -61,7 +61,7 @@ export function AudioEngineView({
 
           ctx.save();
           ctx.scale(dpr, dpr);
-          ctx.fillStyle = '#1A1220';
+          ctx.fillStyle = '#12152B';
           ctx.fillRect(0, 0, w, h);
 
           // Centerline
@@ -102,7 +102,7 @@ export function AudioEngineView({
 
           ctx.save();
           ctx.scale(dpr, dpr);
-          ctx.fillStyle = '#1A1220';
+          ctx.fillStyle = '#12152B';
           ctx.fillRect(0, 0, w, h);
 
           const bins = tracker.getFrequencySpectrumSnapshot();

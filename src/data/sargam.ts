@@ -229,7 +229,7 @@ export const PRACTICE_EXERCISES: PracticeExercise[] = [
     steps: ['Sa', 'Sa', 'Sa'],
     countLabel: '3 holds',
     contextTips: {
-      Sa: 'Sing a long, easy “Saaa”. If the line is far away, hum along with the soft note until it turns green.',
+      Sa: 'Sing a long, easy “Saaa”. If the line is far away, hum along with the soft note until it turns gold.',
     },
   },
   {
@@ -359,9 +359,9 @@ export const PRACTICE_EXERCISES: PracticeExercise[] = [
     steps: ['Sa', 'Pa', 'SaHigh'],
     countLabel: '3 long holds',
     contextTips: {
-      Sa: 'Slow, steady breath. Stay inside the lines for the whole 5 seconds.',
-      Pa: 'Slow, steady breath. Stay inside the lines for the whole 5 seconds.',
-      SaHigh: 'Slow, steady breath. Stay inside the lines for the whole 5 seconds.',
+      Sa: 'Slow, steady breath. Stay on the string for the whole 5 seconds.',
+      Pa: 'Slow, steady breath. Stay on the string for the whole 5 seconds.',
+      SaHigh: 'Slow, steady breath. Stay on the string for the whole 5 seconds.',
     },
   },
 ];

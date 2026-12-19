@@ -1,4 +1,5 @@
 import { RefObject, useEffect, useRef } from 'react';
+import { getSwaraScript, scriptLetter } from '../utils/swaraScript';
 import {
   PitchAlignment,
   PitchHistoryPoint,
@@ -29,10 +30,13 @@ export const HISTORY_WINDOW_MS = 5500;
  */
 export function getPlotGutters(cssWidth: number): { leftGutter: number; rightMargin: number } {
   const isCompact = cssWidth < 480;
-  return { leftGutter: isCompact ? 56 : 82, rightMargin: isCompact ? 62 : 88 };
+  return { leftGutter: isCompact ? 44 : 56, rightMargin: isCompact ? 34 : 48 };
 }
-const TOP_PAD = 28;
-const BOTTOM_PAD = 34;
+const TOP_PAD = 18;
+const BOTTOM_PAD = 18;
+/** How long the string takes to settle flat after a note is held. */
+const SETTLE_MS = 750;
+const FONT = '"Anek Latin Variable", "Anek Tamil Variable", "Anek Devanagari Variable", "Anek Kannada Variable", "Anek Telugu Variable", sans-serif';
 
 // Subtle extra octave markers (Mayamalavagowla) when a singer's voice dips
 // below Sa (mandra sthayi) or rises above upper Sa (tara sthayi)
@@ -64,6 +68,17 @@ export function PitchCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const minSemiRef = useRef<number>(-1.5);
   const maxSemiRef = useRef<number>(13.5);
+  const prevHoldRef = useRef(0);
+  const settleStartRef = useRef(-Infinity);
+  const reduceMotionRef = useRef(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => (reduceMotionRef.current = mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const propsRef = useRef({
     scale,
@@ -110,7 +125,6 @@ export function PitchCanvas({
       ctx.scale(dpr, dpr);
 
       // Responsive gutters so mobile screens get maximum horizontal curve room
-      const isCompact = cssW < 480;
       const { leftGutter, rightMargin } = getPlotGutters(cssW);
 
       const plotTop = TOP_PAD;
@@ -173,200 +187,174 @@ export function PitchCanvas({
         return plotBottom - norm * plotHeight;
       };
 
-      // 1. Deep plum studio acoustic background
-      ctx.fillStyle = '#1A1220';
+      const script = getSwaraScript();
+      const reduceMotion = reduceMotionRef.current;
+
+      // 1. Indigo concert-hall night
+      ctx.fillStyle = '#12152B';
       ctx.fillRect(0, 0, cssW, cssH);
-
-      // Left gutter backdrop
-      ctx.fillStyle = '#221829';
+      ctx.fillStyle = '#161931';
       ctx.fillRect(0, 0, plotLeft, cssH);
-      ctx.strokeStyle = 'rgba(214, 196, 170, 0.16)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(plotLeft, 0);
-      ctx.lineTo(plotLeft, cssH);
-      ctx.stroke();
 
-      // Subtle vertical time grid (1 second intervals)
-      ctx.strokeStyle = 'rgba(214, 196, 170, 0.08)';
-      ctx.lineWidth = 1;
-      for (let sec = 1; sec <= 5; sec++) {
-        const x = presentX - ((sec * 1000) / HISTORY_WINDOW_MS) * plotWidth;
-        if (x > plotLeft + 10) {
-          ctx.beginPath();
-          ctx.moveTo(x, plotTop);
-          ctx.lineTo(x, plotBottom);
-          ctx.stroke();
-        }
-      }
-
-      // 2. Subtle lower/upper octave guide lines when auto-expanded
+      // 2. Faint strings for notes outside the middle octave (only when the view widens)
       for (const extra of EXTRA_OCTAVE_MARKERS) {
         const y = semitoneToY(extra.semitones);
         if (y < plotTop + 8 || y > plotBottom - 8) continue;
-
-        ctx.strokeStyle = 'rgba(214, 196, 170, 0.07)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(201, 162, 92, 0.10)';
+        ctx.lineWidth = 0.75;
         ctx.beginPath();
         ctx.moveTo(plotLeft, y);
         ctx.lineTo(cssW, y);
         ctx.stroke();
-
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        ctx.font = '500 11px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = '#806E61';
-        ctx.fillText(extra.label, plotLeft - (isCompact ? 10 : 18), y);
+        ctx.font = `500 11px ${FONT}`;
+        ctx.fillStyle = '#73759A';
+        ctx.fillText(extra.label, plotLeft - 10, y);
       }
 
-      // 3. Main octave Swara reference lines & left axis labels
+      // 3. Every swara is a tanpura string; the target is drawn separately below
+      const alignment = liveAlignmentRef.current;
+      const isInTune = alignment === 'in_tune';
       for (const swara of curScale) {
         const y = semitoneToY(swara.semitonesFromSa);
         if (y < plotTop - 10 || y > plotBottom + 10) continue;
-
         const isTarget = curTarget?.id === swara.id;
 
-        ctx.strokeStyle = isTarget
-          ? 'rgba(214, 196, 170, 0.28)'
-          : 'rgba(214, 196, 170, 0.13)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash(isTarget ? [4, 4] : []);
-        ctx.beginPath();
-        ctx.moveTo(plotLeft, y);
-        ctx.lineTo(cssW, y);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        if (!isTarget) {
+          ctx.strokeStyle = 'rgba(201, 162, 92, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(plotLeft, y);
+          ctx.lineTo(cssW, y);
+          ctx.stroke();
+        }
 
+        const letter = scriptLetter(swara.id, script);
+        const labelX = plotLeft - 10;
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        ctx.font = isTarget
-          ? '600 13px "Plus Jakarta Sans", sans-serif'
-          : '500 11px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = isTarget ? '#FBF7F0' : '#AB9884';
-        ctx.fillText(swara.label, plotLeft - (isCompact ? 26 : 36), y);
-
-        ctx.font = '500 9.5px "IBM Plex Mono", monospace';
-        ctx.fillStyle = isTarget ? '#F2B84B' : '#806E61';
-        ctx.fillText(swara.westernName, plotLeft - (isCompact ? 5 : 10), y);
+        ctx.font = isTarget ? `650 ${letter ? 14 : 15}px ${FONT}` : `500 12px ${FONT}`;
+        ctx.fillStyle = isTarget ? (isInTune ? '#FFE3A3' : '#F6F0E2') : '#9A98B2';
+        if (letter) {
+          // Two rows: "Sa" above, the chosen script below.
+          ctx.fillText(swara.label, labelX, y - 7);
+          ctx.font = isTarget ? `600 13px ${FONT}` : `500 11px ${FONT}`;
+          ctx.fillText(letter.text, labelX, y + 8);
+          if (letter.upper) {
+            const w = ctx.measureText(letter.text).width;
+            ctx.beginPath();
+            ctx.arc(labelX - w / 2, y + 0, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          ctx.fillText(swara.label, labelX, y);
+        }
       }
 
-      // 4. TWO HORIZONTAL TARGET BOUNDARY LINES
-      const alignment = liveAlignmentRef.current;
-      const isInTune = alignment === 'in_tune';
+      // Hold progress and the "settled" moment
+      const holdProgress = Math.max(0, Math.min(1, holdProgressRef.current));
+      if (holdProgress >= 0.999 && prevHoldRef.current < 0.999) settleStartRef.current = nowMs;
+      prevHoldRef.current = holdProgress;
+      const settleAge = nowMs - settleStartRef.current;
+      const settling = settleAge >= 0 && settleAge < SETTLE_MS;
 
+      // 4. The target string, with a soft glow showing how close is "close enough"
       if (curTarget) {
         const tolSemis = curTolCents / 100;
         const upperY = semitoneToY(curTarget.semitonesFromSa + tolSemis);
         const lowerY = semitoneToY(curTarget.semitonesFromSa - tolSemis);
         const centerY = semitoneToY(curTarget.semitonesFromSa);
-        const bandHeight = Math.max(4, lowerY - upperY);
+        const halfBand = Math.max(3, (lowerY - upperY) / 2);
 
-        if (isInTune) {
-          ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
-        } else if (curPhase === 'listening') {
-          ctx.fillStyle = 'rgba(242, 184, 75, 0.16)';
-        } else {
-          ctx.fillStyle = 'rgba(242, 184, 75, 0.09)';
-        }
-        ctx.fillRect(plotLeft, upperY, cssW - plotLeft, bandHeight);
-
-        const lineColor = isInTune
-          ? '#34D399'
-          : curPhase === 'listening'
-            ? '#F2B84B'
-            : '#E2A23A';
-
-        ctx.strokeStyle = lineColor;
-        ctx.lineWidth = isInTune ? 2.5 : 2;
-
-        // Top horizontal target line
-        ctx.beginPath();
-        ctx.moveTo(plotLeft, upperY);
-        ctx.lineTo(cssW, upperY);
-        ctx.stroke();
-
-        // Bottom horizontal target line
-        ctx.beginPath();
-        ctx.moveTo(plotLeft, lowerY);
-        ctx.lineTo(cssW, lowerY);
-        ctx.stroke();
-
-        // Exact 0-cent center dashed line
-        ctx.strokeStyle = isInTune
-          ? 'rgba(110, 231, 183, 0.75)'
-          : 'rgba(248, 208, 138, 0.45)';
+        // Glow: brightest on the string, fading to nothing at the edge of the band
+        const glow = ctx.createLinearGradient(0, centerY - halfBand, 0, centerY + halfBand);
+        const glowAlpha = isInTune ? 0.32 : curPhase === 'listening' ? 0.2 : 0.13;
+        glow.addColorStop(0, 'rgba(242, 184, 75, 0)');
+        glow.addColorStop(0.5, `rgba(242, 184, 75, ${glowAlpha})`);
+        glow.addColorStop(1, 'rgba(242, 184, 75, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(plotLeft, centerY - halfBand, cssW - plotLeft, halfBand * 2);
+        // Faint edges, so the band still reads without colour
+        ctx.strokeStyle = 'rgba(242, 184, 75, 0.18)';
         ctx.lineWidth = 1;
-        ctx.setLineDash([6, 6]);
-        ctx.beginPath();
-        ctx.moveTo(plotLeft, centerY);
-        ctx.lineTo(cssW, centerY);
-        ctx.stroke();
+        ctx.setLineDash([2, 5]);
+        for (const ey of [centerY - halfBand, centerY + halfBand]) {
+          ctx.beginPath();
+          ctx.moveTo(plotLeft, ey);
+          ctx.lineTo(cssW, ey);
+          ctx.stroke();
+        }
         ctx.setLineDash([]);
 
-        // Animated standing wave while reference tone plays
-        if (curPhase === 'listening') {
-          ctx.save();
-          ctx.strokeStyle = '#F2B84B';
-          ctx.lineWidth = 2.4;
+        // The string's shape: still, ringing (in tune), plucked (listening) or settling
+        const stringY = (x: number): number => {
+          if (reduceMotion) return centerY;
+          const normX = (x - plotLeft) / (cssW - plotLeft);
+          const envelope = Math.sin(normX * Math.PI);
+          if (settling) {
+            const t = settleAge / SETTLE_MS;
+            const amp = Math.min(halfBand * 0.8, 10) * (1 - t) * (1 - t);
+            return centerY + Math.sin(normX * 9 - nowMs * 0.02) * amp * envelope;
+          }
+          if (curPhase === 'listening') {
+            const amp = Math.min(halfBand * 0.4, 7);
+            return centerY + Math.sin(normX * 16 - nowMs * 0.008) * amp * envelope;
+          }
+          if (isInTune) return centerY + Math.sin(normX * 30 - nowMs * 0.05) * 1.2 * envelope;
+          return centerY;
+        };
+        const strokeString = (fromX: number, toX: number) => {
           ctx.beginPath();
-          const waveAmp = Math.min(bandHeight * 0.34, 13);
-          const phaseShift = nowMs * 0.008;
-          for (let x = plotLeft; x <= presentX; x += 4) {
-            const normX = (x - plotLeft) / plotWidth;
-            const envelope = Math.sin(normX * Math.PI);
-            const wy =
-              centerY + Math.sin(normX * 16 - phaseShift) * waveAmp * envelope;
-            if (x === plotLeft) ctx.moveTo(x, wy);
-            else ctx.lineTo(x, wy);
+          for (let x = fromX; x <= toX; x += 3) {
+            const y = stringY(x);
+            if (x === fromX) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
           }
           ctx.stroke();
+        };
+
+        ctx.lineCap = 'round';
+        // Slack and dim when you're off; taut and bright when you're on it
+        ctx.strokeStyle = isInTune || settling ? '#F2B84B' : 'rgba(201, 162, 92, 0.75)';
+        ctx.lineWidth = isInTune || settling ? 2.5 : 1.75;
+        strokeString(plotLeft, cssW);
+
+        // Held time lights the string up from the left
+        const litTo = plotLeft + (presentX - plotLeft) * holdProgress;
+        if (holdProgress > 0.005) {
+          ctx.save();
+          ctx.shadowColor = 'rgba(255, 214, 120, 0.9)';
+          ctx.shadowBlur = 10;
+          ctx.strokeStyle = '#FFE3A3';
+          ctx.lineWidth = 3;
+          strokeString(plotLeft, litTo);
           ctx.restore();
         }
-
-        // Tolerance labels on right margin
-        ctx.textAlign = 'left';
-        ctx.font = '500 10px "IBM Plex Mono", monospace';
-        ctx.fillStyle = lineColor;
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(`+${curTolCents}¢`, presentX + 6, upperY - 4);
-        ctx.textBaseline = 'top';
-        ctx.fillText(`-${curTolCents}¢`, presentX + 6, lowerY + 4);
-
-        ctx.textBaseline = 'middle';
-        ctx.font = isCompact
-          ? '600 10px "Plus Jakarta Sans", sans-serif'
-          : '600 11.5px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = isInTune ? '#6EE7B7' : '#F4EDE1';
-        ctx.fillText(
-          isInTune ? 'HOLD' : `${curTarget.label} ZONE`,
-          presentX + 6,
-          centerY
-        );
       }
 
-      // 5. Present-time playhead line
-      ctx.strokeStyle = 'rgba(244, 237, 225, 0.24)';
+      // 5. "Now" line, where your voice is drawn
+      ctx.strokeStyle = 'rgba(246, 240, 226, 0.14)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(presentX, plotTop);
       ctx.lineTo(presentX, plotBottom);
       ctx.stroke();
 
-      // 6. Real-Time Scrolling Vocal Pitch Curve (always visible & glitch-filtered)
+      // 6. Your voice: a trail of ink. Thick and bright when in tune, thin kumkum when off,
+      // so it reads by thickness as well as colour.
       let drewAnyCurve = false;
       if (history.length > 1) {
         ctx.save();
         ctx.beginPath();
         ctx.rect(plotLeft, plotTop, presentX - plotLeft + 2, plotHeight);
         ctx.clip();
-
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
         for (let i = 1; i < history.length; i++) {
           const prev = history[i - 1];
           const curr = history[i];
-
           if (
             prev.semitonesFromSa === null ||
             curr.semitonesFromSa === null ||
@@ -374,126 +362,79 @@ export function PitchCanvas({
           ) {
             continue;
           }
-
           // Skip unrealistic single-frame octave spikes so vertical streaks never appear
-          if (Math.abs(curr.semitonesFromSa - prev.semitonesFromSa) > 6.5) {
-            continue;
-          }
+          if (Math.abs(curr.semitonesFromSa - prev.semitonesFromSa) > 6.5) continue;
 
           const agePrev = nowPerf - prev.timestamp;
           const ageCurr = nowPerf - curr.timestamp;
-          if (agePrev > HISTORY_WINDOW_MS && ageCurr > HISTORY_WINDOW_MS) {
-            continue;
-          }
+          if (agePrev > HISTORY_WINDOW_MS && ageCurr > HISTORY_WINDOW_MS) continue;
 
           const x1 = presentX - (agePrev / HISTORY_WINDOW_MS) * plotWidth;
           const x2 = presentX - (ageCurr / HISTORY_WINDOW_MS) * plotWidth;
-          const y1 = Math.max(
-            plotTop + 4,
-            Math.min(plotBottom - 4, semitoneToY(prev.semitonesFromSa))
-          );
-          const y2 = Math.max(
-            plotTop + 4,
-            Math.min(plotBottom - 4, semitoneToY(curr.semitonesFromSa))
-          );
+          const y1 = Math.max(plotTop + 4, Math.min(plotBottom - 4, semitoneToY(prev.semitonesFromSa)));
+          const y2 = Math.max(plotTop + 4, Math.min(plotBottom - 4, semitoneToY(curr.semitonesFromSa)));
+          // Ink dries as it moves left
+          const fade = Math.max(0.2, 1 - ageCurr / HISTORY_WINDOW_MS);
 
-          const fade = Math.max(0.24, 1 - ageCurr / HISTORY_WINDOW_MS);
+          const onNote = curr.inTune || !curTarget;
+          const rgb = curr.inTune ? '255, 227, 163' : curTarget ? '224, 100, 79' : '214, 210, 236';
+          const width = curr.inTune ? 4.5 : onNote ? 3.5 : 2.5;
 
-          let rgb = '201, 184, 245'; // neutral lilac
           if (curr.inTune) {
-            rgb = '52, 211, 153'; // emerald
-          } else if (curTarget && curr.semitonesFromSa > curTarget.semitonesFromSa) {
-            rgb = '251, 191, 36'; // amber (sharp / too high)
-          } else if (curTarget && curr.semitonesFromSa < curTarget.semitonesFromSa) {
-            rgb = '248, 113, 113'; // coral (flat / too low)
+            ctx.lineWidth = width + 6;
+            ctx.strokeStyle = `rgba(242, 184, 75, ${fade * 0.22})`;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
           }
-
-          // Soft glow pass for high visibility on mobile screens
-          ctx.lineWidth = 7;
-          ctx.strokeStyle = `rgba(${rgb}, ${fade * 0.22})`;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-
-          // Crisp primary pitch ribbon
-          ctx.lineWidth = 3.5;
+          ctx.lineWidth = width;
           ctx.strokeStyle = `rgba(${rgb}, ${fade})`;
           ctx.beginPath();
           ctx.moveTo(x1, y1);
           ctx.lineTo(x2, y2);
           ctx.stroke();
-
           drewAnyCurve = true;
         }
         ctx.restore();
       }
 
-      // 7. Live Pitch Cursor & Clear Directional Cue
+      // 7. The bead at "now", with an arrow toward the string when you're off
       if (liveSemi !== null) {
         const rawY = semitoneToY(liveSemi);
         const cursorY = Math.max(plotTop + 10, Math.min(plotBottom - 10, rawY));
+        const off = curTarget && (alignment === 'flat' || alignment === 'sharp');
 
-        const cursorColor =
-          alignment === 'in_tune'
-            ? '#34D399'
-            : alignment === 'sharp'
-              ? '#FBBF24'
-              : alignment === 'flat'
-                ? '#F87171'
-                : '#C9B8F5';
-
-        // Outer soft halo
         ctx.beginPath();
-        ctx.arc(
-          presentX,
-          cursorY,
-          alignment === 'in_tune' ? 14 : 11,
-          0,
-          Math.PI * 2
-        );
-        ctx.fillStyle =
-          alignment === 'in_tune'
-            ? 'rgba(52, 211, 153, 0.30)'
-            : alignment === 'sharp'
-              ? 'rgba(251, 191, 36, 0.26)'
-              : alignment === 'flat'
-                ? 'rgba(248, 113, 113, 0.26)'
-                : 'rgba(201, 184, 245, 0.26)';
+        ctx.arc(presentX, cursorY, isInTune ? 14 : 10, 0, Math.PI * 2);
+        ctx.fillStyle = isInTune ? 'rgba(242, 184, 75, 0.35)' : off ? 'rgba(224, 100, 79, 0.28)' : 'rgba(214, 210, 236, 0.22)';
         ctx.fill();
 
-        // Crisp core cursor dot
         ctx.beginPath();
-        ctx.arc(presentX, cursorY, 6, 0, Math.PI * 2);
-        ctx.fillStyle = cursorColor;
+        ctx.arc(presentX, cursorY, isInTune ? 6.5 : 5, 0, Math.PI * 2);
+        ctx.fillStyle = isInTune ? '#FFE3A3' : off ? '#E0644F' : '#D6D2EC';
         ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#FFFCF6';
-        ctx.stroke();
 
-        // Clear contextual cue next to cursor when outside the two horizontal lines.
-        // Left out in the compact (phone) view: it clips at the edge and the coach
-        // banner above the canvas already says "A little higher / lower".
-        if (!curCompact && curTarget && alignment !== 'in_tune' && alignment !== 'silent') {
-          ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
-          ctx.fillStyle = cursorColor;
-          ctx.textAlign = 'right';
-          ctx.textBaseline = 'middle';
-          const cueText =
-            alignment === 'flat'
-              ? '▲ Pitch up toward zone'
-              : '▼ Pitch down toward zone';
-          ctx.fillText(cueText, presentX - 15, cursorY);
+        if (off) {
+          // A small triangle pointing toward the target string
+          const up = alignment === 'flat';
+          const ax = presentX + 20;
+          const ay = cursorY + (up ? -4 : 4);
+          ctx.beginPath();
+          ctx.moveTo(ax, ay + (up ? -7 : 7));
+          ctx.lineTo(ax - 6, ay + (up ? 3 : -3));
+          ctx.lineTo(ax + 6, ay + (up ? 3 : -3));
+          ctx.closePath();
+          ctx.fillStyle = '#F6F0E2';
+          ctx.fill();
         }
       } else if (!drewAnyCurve && curPhase !== 'listening') {
-        // Hint before any singing: kept inside the plot area (right of the swara
-        // labels), wrapped to fit narrow phone screens, on a solid backing so
-        // grid lines don't run through it.
+        // Hint before any singing, inside the plot and wrapped to fit phones
         const areaLeft = plotLeft + 8;
         const areaRight = cssW - 8;
         const maxTextW = Math.max(120, areaRight - areaLeft - 28);
-        ctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
-        const words = 'Sing or hum steadily to draw your live pitch line'.split(' ');
+        ctx.font = `500 13px ${FONT}`;
+        const words = (curTarget ? 'Sing or hum, and your voice draws a line here' : 'Sing or hum to draw your voice').split(' ');
         const lines: string[] = [];
         let line = '';
         for (const w of words) {
@@ -506,67 +447,41 @@ export function PitchCanvas({
           }
         }
         if (line) lines.push(line);
-        const lineH = 17;
-        const boxW = Math.min(
-          areaRight - areaLeft,
-          Math.max(...lines.map((l) => ctx.measureText(l).width)) + 28
-        );
+        const lineH = 18;
+        const boxW = Math.min(areaRight - areaLeft, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 28);
         const boxH = lines.length * lineH + 16;
         const cx = (areaLeft + areaRight) / 2;
-        const cy = plotTop + plotHeight * 0.72;
-        ctx.fillStyle = 'rgba(26, 18, 32, 0.92)';
-        ctx.strokeStyle = 'rgba(214, 196, 170, 0.18)';
+        const cy = plotTop + plotHeight * 0.78;
+        ctx.fillStyle = 'rgba(18, 21, 43, 0.92)';
+        ctx.strokeStyle = 'rgba(201, 162, 92, 0.25)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        if (typeof ctx.roundRect === 'function') {
-          ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 10);
-        } else {
-          ctx.rect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
-        }
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 10);
+        else ctx.rect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
         ctx.fill();
         ctx.stroke();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(214, 196, 170, 0.85)';
+        ctx.fillStyle = 'rgba(246, 240, 226, 0.85)';
         lines.forEach((l, i) => {
           ctx.fillText(l, cx, cy - ((lines.length - 1) * lineH) / 2 + i * lineH);
         });
       }
 
-      // 8. Bottom integrated hold-progress track. In the compact view it shares
-      // the bottom edge with a 4px live mic-level bar (in place of the Volume panel).
-      const holdProgress = Math.max(0, Math.min(1, holdProgressRef.current));
-      const holdH = curCompact ? 4 : 8;
-      const barY = cssH - 8;
-      ctx.fillStyle = 'rgba(49, 36, 54, 0.9)';
-      ctx.fillRect(0, barY, cssW, holdH);
-      if (holdProgress > 0.005) {
-        ctx.fillStyle = holdProgress >= 1 ? '#10B981' : '#34D399';
-        ctx.fillRect(0, barY, cssW * holdProgress, holdH);
-      }
+      // 8. Phones: a 4px live mic-level bar along the bottom edge
       if (curCompact) {
         const hist = historyRef.current ?? [];
         const last = hist.length > 0 ? hist[hist.length - 1] : null;
         const fresh = last && nowMs - last.timestamp < 250 ? last.rms : 0;
         // Square-root scale so soft singing still shows (same as the Volume panel).
         const level = Math.min(1, Math.sqrt(Math.max(0, fresh) / 0.2));
-        ctx.fillStyle = 'rgba(26, 18, 32, 1)';
+        ctx.fillStyle = 'rgba(24, 27, 54, 1)';
         ctx.fillRect(0, cssH - 4, cssW, 4);
         if (level > 0.02) {
-          ctx.fillStyle = '#F2B84B';
+          ctx.fillStyle = 'rgba(201, 162, 92, 0.8)';
           ctx.fillRect(0, cssH - 4, cssW * level, 4);
         }
       }
-
-      // Top captions
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.font = '500 10px "IBM Plex Mono", monospace';
-      ctx.fillStyle = '#806E61';
-      ctx.fillText('SWARA', 10, 10);
-
-      ctx.textAlign = 'right';
-      ctx.fillText('LIVE PITCH', presentX - 6, 10);
 
       ctx.restore();
       rafId = window.requestAnimationFrame(draw);
@@ -578,13 +493,14 @@ export function PitchCanvas({
 
   return (
     <div
-      className="theme-ink relative w-full overflow-hidden rounded-lg bg-slate-900 border border-slate-800"
+      className="theme-ink relative w-full overflow-hidden rounded-xl bg-slate-900 border border-slate-800"
       style={{ height }}
     >
       <canvas
         ref={canvasRef}
         className="block w-full h-full"
-        aria-label="Real-time vocal pitch graph showing your pitch curve and the two horizontal target boundary lines"
+        role="img"
+        aria-label="Your voice as a moving line, with the note to sing drawn as a glowing string. Stay on the string."
       />
     </div>
   );

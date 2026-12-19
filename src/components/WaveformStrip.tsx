@@ -53,9 +53,9 @@ export function WaveformStrip({ historyRef, height = 76 }: WaveformStripProps) {
       const halfH = cssH / 2 - 8;
 
       // Background, matching the pitch graph
-      ctx.fillStyle = '#1A1220';
+      ctx.fillStyle = '#12152B';
       ctx.fillRect(0, 0, cssW, cssH);
-      ctx.fillStyle = '#221829';
+      ctx.fillStyle = '#181B36';
       ctx.fillRect(0, 0, plotLeft, cssH);
 
       // Centre line
@@ -105,10 +105,10 @@ export function WaveformStrip({ historyRef, height = 76 }: WaveformStripProps) {
       ctx.stroke();
 
       // Labels
-      ctx.font = '500 10px "IBM Plex Mono", monospace';
+      ctx.font = '500 10px "Anek Latin Variable", sans-serif';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#806E61';
+      ctx.fillStyle = '#73759A';
       ctx.fillText('VOLUME', 10, midY);
 
       // Live level meter in the right margin

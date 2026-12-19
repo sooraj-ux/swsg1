@@ -2,27 +2,33 @@
 
 /*
  * SwaraLine theme
- * Warm "music room" palette: ivory paper, plum-ink text, kumkum maroon
- * for actions and saffron/brass accents. The Tailwind slate and blue
- * scales are remapped here so every component picks up the theme.
+ * Dark (default): an indigo concert-hall night, ivory text, saffron for
+ * actions and "in tune", brass for highlights, kumkum red only for "off".
+ * Light: sandalwood paper with indigo ink.
+ * The Tailwind slate and blue scales are remapped here so every component
+ * picks up the theme.
  */
 @theme {
-  --font-display: "Fraunces", "Tiro Devanagari Hindi", Georgia, serif;
-  --font-sans: "Figtree", "Tiro Devanagari Hindi", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  /* Anek: one family for every script, so Sa and ஸ and स sit together.
+     Headings use its wider cut (font-stretch), body text the normal one. */
+  --font-display: "Anek Latin Variable", "Anek Tamil Variable", "Anek Devanagari Variable",
+    "Anek Kannada Variable", "Anek Telugu Variable", system-ui, sans-serif;
+  --font-sans: "Anek Latin Variable", "Anek Tamil Variable", "Anek Devanagari Variable",
+    "Anek Kannada Variable", "Anek Telugu Variable", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Ink: warm plum-brown neutrals (replaces slate) */
-  --color-slate-50: #fbf7f0;
-  --color-slate-100: #f4ede1;
-  --color-slate-200: #e8dece;
-  --color-slate-300: #d4c5b0;
-  --color-slate-400: #ab9884;
-  --color-slate-500: #806e61;
-  --color-slate-600: #61514c;
-  --color-slate-700: #4a3a3f;
-  --color-slate-800: #312436;
-  --color-slate-900: #23192b;
-  --color-slate-950: #170f1c;
+  /* Ink: sandalwood paper to indigo ink (replaces slate) */
+  --color-slate-50: #e8d7b6;
+  --color-slate-100: #dfcca8;
+  --color-slate-200: #d0ba92;
+  --color-slate-300: #b9a07a;
+  --color-slate-400: #8c7a66;
+  --color-slate-500: #625a5e;
+  --color-slate-600: #4d4860;
+  --color-slate-700: #393a5a;
+  --color-slate-800: #282b4a;
+  --color-slate-900: #1c1f3a;
+  --color-slate-950: #12142a;
 
   /* Kumkum: deep maroon to vermilion (replaces blue) */
   --color-blue-50: #fcf1ea;
@@ -32,23 +38,27 @@
   --color-blue-400: #d56a4b;
   --color-blue-500: #bf4c33;
   --color-blue-600: #a33a27;
-  --color-blue-700: #8b2c22;
-  --color-blue-800: #6f2220;
+  --color-blue-700: #7e2a1c;
+  --color-blue-800: #64211a;
   --color-blue-900: #561b1d;
   --color-blue-950: #300d0f;
 
-  /* Saffron / brass accent */
+  /* Saffron / turmeric accent */
   --color-saffron-300: #f8d08a;
   --color-saffron-400: #f2b84b;
   --color-saffron-500: #e29a24;
   --color-saffron-600: #bf7a12;
 
-  --color-white: #fffcf6;
+  /* Brass: highlights and the tanpura strings */
+  --color-brass-300: #e0c48a;
+  --color-brass-400: #c9a25c;
+  --color-brass-500: #a88240;
+
+  --color-white: #eedfc2;
 
   /* Page background (behind the cards) */
-  --color-page: #fbf7f0;
+  --color-page: #e3d0ae;
 
-  /* Softer, friendlier corners */
   --radius-sm: 0.375rem;
   --radius-md: 0.625rem;
   --radius-lg: 0.875rem;
@@ -66,15 +76,21 @@
     font-family: var(--font-sans);
     color: var(--color-slate-900);
     background-color: var(--color-page);
-    background-image:
-      radial-gradient(60rem 30rem at 100% -10%, rgba(242, 184, 75, 0.16), transparent 60%),
-      radial-gradient(50rem 30rem at -10% 110%, rgba(139, 44, 34, 0.08), transparent 60%);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    background-image: radial-gradient(70rem 36rem at 85% -20%, rgba(201, 162, 92, 0.18), transparent 60%);
     background-attachment: fixed;
   }
 
-  h1, h2, .font-display {
+  h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
+    font-stretch: 112%;
+    letter-spacing: -0.005em;
+  }
+
+  /* Tabular figures wherever numbers line up */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 
   ::selection {
@@ -85,50 +101,39 @@
 /*
  * Themes. Every colour in the app comes from the variables above, so a theme
  * only swaps their values.
- *  - dark (default): plum page, plum cards, light text, saffron actions.
- *  - light: warm sand, a little dimmer than paper-white.
+ *  - dark (default): indigo page and cards, ivory text, saffron actions.
+ *  - light: sandalwood, set in @theme above.
  * The neutral and status scales are flipped in dark mode (light text, dark
  * tints), so "bg-emerald-50 text-emerald-900" style banners keep working.
  * `.theme-ink` marks parts that are always dark (top bar, tab bar, pitch
  * graph); they keep the original values in both themes.
  */
 :root[data-theme='light'] {
-  --color-page: #e9dcc4;
-  --color-white: #f3e8d3;
-  --color-slate-50: #ede1ca;
-  --color-slate-100: #e6d7bc;
-  --color-slate-200: #d8c6a6;
-  --color-slate-300: #c4af8c;
-  --color-slate-400: #9c8770;
-  --color-slate-500: #6f5f55;
-  --color-slate-600: #5e5048;
-  --color-slate-900: #2a1f2e;
-  --color-blue-700: #7e2a1c;
-  --color-blue-800: #64211a;
-  --art-wave: #c98a1c;
+  /* Values come from @theme above (sandalwood). Only the extras live here. */
+  --art-wave: #a88240;
 
   /* Floating tab bar */
-  --tabbar-bg: #f6ecda;
-  --tabbar-border: #d8c6a6;
-  --tabbar-bubble: #e4cfa8;
+  --tabbar-bg: #efe2c6;
+  --tabbar-border: #cdb68d;
+  --tabbar-bubble: #dcc59a;
   --tabbar-active: #7e2a1c;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-page: #1a1220;
-  --color-white: #2b1f33;
+  --color-page: #12152b;
+  --color-white: #1c2040;
 
-  --color-slate-50: #231a2b;
-  --color-slate-100: #30243a;
-  --color-slate-200: #463552;
-  --color-slate-300: #5a4767;
-  --color-slate-400: #8d7b92;
-  --color-slate-500: #b0a0b4;
-  --color-slate-600: #c7b9c8;
-  --color-slate-700: #ddd0d6;
-  --color-slate-800: #ece2e2;
-  --color-slate-900: #f6eedf;
+  --color-slate-50: #181b36;
+  --color-slate-100: #232847;
+  --color-slate-200: #323860;
+  --color-slate-300: #464d79;
+  --color-slate-400: #8287ab;
+  --color-slate-500: #a6a9c6;
+  --color-slate-600: #c2c3d8;
+  --color-slate-700: #d9d8e5;
+  --color-slate-800: #ebe7ea;
+  --color-slate-900: #f6f0e2;
   --color-slate-950: #fffaf0;
 
   /* Actions turn saffron, with dark text ("text-white" is the card colour here) */
@@ -153,13 +158,13 @@
   --color-emerald-800: #a7f3d0;
   --color-emerald-900: #d1fae5;
 
-  --color-red-50: #3a1c20;
-  --color-red-100: #4a2428;
-  --color-red-200: #6b2f33;
-  --color-red-600: #f87171;
-  --color-red-700: #fca5a5;
-  --color-red-800: #fecaca;
-  --color-red-900: #fee2e2;
+  --color-red-50: #34182a;
+  --color-red-100: #43202f;
+  --color-red-200: #66293a;
+  --color-red-600: #f08068;
+  --color-red-700: #f6a08b;
+  --color-red-800: #fbc3b3;
+  --color-red-900: #fde0d6;
 
   --color-amber-50: #3a2a12;
   --color-amber-100: #4a3616;
@@ -172,51 +177,50 @@
 
   --art-wave: #f2b84b;
 
-  /* Floating tab bar: a lifted plum pill, a warm gold-brown bubble */
-  --tabbar-bg: #2b1f33;
-  --tabbar-border: #463552;
-  --tabbar-bubble: #4a3622;
+  /* Floating tab bar: a lifted indigo pill, a brass bubble */
+  --tabbar-bg: #1c2040;
+  --tabbar-border: #323860;
+  --tabbar-bubble: #463a24;
   --tabbar-active: #f8d08a;
 }
 
 :root[data-theme='dark'] body {
   background-image:
-    radial-gradient(60rem 30rem at 100% -10%, rgba(242, 184, 75, 0.07), transparent 60%),
-    radial-gradient(50rem 30rem at -10% 110%, rgba(139, 44, 34, 0.12), transparent 60%);
+    radial-gradient(70rem 36rem at 85% -20%, rgba(82, 92, 170, 0.22), transparent 60%);
 }
 
 /* Saffron surfaces always carry dark text, in every theme */
 [class*='bg-saffron-300'],
 [class*='bg-saffron-400'],
 [class*='bg-saffron-500'] {
-  --color-slate-700: #4a3a3f;
-  --color-slate-800: #312436;
-  --color-slate-900: #23192b;
-  --color-slate-950: #170f1c;
+  --color-slate-700: #393a5a;
+  --color-slate-800: #282b4a;
+  --color-slate-900: #1c1f3a;
+  --color-slate-950: #12142a;
 }
 /* ...except the translucent tints (e.g. bg-saffron-300/25) used as soft backgrounds */
 :root[data-theme='dark'] [class*='bg-saffron-300/'],
 :root[data-theme='dark'] [class*='bg-saffron-400/'] {
-  --color-slate-700: #ddd0d6;
-  --color-slate-800: #ece2e2;
-  --color-slate-900: #f6eedf;
+  --color-slate-700: #d9d8e5;
+  --color-slate-800: #ebe7ea;
+  --color-slate-900: #f6f0e2;
   --color-slate-950: #fffaf0;
 }
 
 /* Always-dark parts: original palette in every theme */
 .theme-ink {
   color-scheme: dark;
-  --color-slate-50: #fbf7f0;
-  --color-slate-100: #f4ede1;
-  --color-slate-200: #e8dece;
-  --color-slate-300: #d4c5b0;
-  --color-slate-400: #ab9884;
-  --color-slate-500: #806e61;
-  --color-slate-600: #61514c;
-  --color-slate-700: #4a3a3f;
-  --color-slate-800: #312436;
-  --color-slate-900: #23192b;
-  --color-slate-950: #170f1c;
+  --color-slate-50: #f6f0e2;
+  --color-slate-100: #ebe6dc;
+  --color-slate-200: #dcd6cc;
+  --color-slate-300: #c4bfc0;
+  --color-slate-400: #9a98b2;
+  --color-slate-500: #73759a;
+  --color-slate-600: #565a80;
+  --color-slate-700: #3c4166;
+  --color-slate-800: #262a4c;
+  --color-slate-900: #181b34;
+  --color-slate-950: #0f1124;
   --color-blue-500: #bf4c33;
   --color-blue-600: #a33a27;
   --color-blue-700: #8b2c22;
@@ -226,10 +230,10 @@
 /* Cards and panels get a gentle warm lift */
 @layer components {
   .bg-white {
-    box-shadow: 0 1px 0 rgba(35, 25, 43, 0.04), 0 8px 24px -16px rgba(74, 58, 63, 0.25);
+    box-shadow: 0 1px 0 rgba(28, 31, 58, 0.05), 0 8px 24px -16px rgba(57, 58, 90, 0.3);
   }
   :root[data-theme='dark'] .bg-white {
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 28px -18px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 28px -18px rgba(4, 5, 20, 0.8);
   }
 }
 
@@ -262,5 +266,38 @@ summary::-webkit-details-marker {
 @media (prefers-reduced-motion: reduce) {
   [class*='animate-[sheet-in'] {
     animation: none;
+  }
+}
+
+/* Terms you can tap for a plain-language explanation */
+.glossary-term {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--color-brass-400);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+  cursor: help;
+}
+.glossary-term:hover,
+.glossary-term[aria-expanded='true'] {
+  text-decoration-style: solid;
+}
+
+/* The kolam lesson path: a finished lesson draws its line to the next dot */
+@keyframes kolam-draw {
+  from {
+    stroke-dashoffset: var(--kolam-len, 200);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.kolam-new {
+  stroke-dasharray: var(--kolam-len, 200);
+  animation: kolam-draw 1.2s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kolam-new {
+    animation: none;
+    stroke-dasharray: none;
   }
 }

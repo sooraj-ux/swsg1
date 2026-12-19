@@ -27,7 +27,7 @@ export function TanpuraArt({ className = '' }: { className?: string }) {
       </g>
       <g fill={ink}><circle cx="69" cy="196" r="2.6"/><circle cx="72.5" cy="202" r="2.6"/><circle cx="76" cy="196" r="2.6"/><circle cx="79.5" cy="202" r="2.6"/></g>
       <path d="M84 96 C 94 120, 104 116, 112 104 S 124 86, 134 86 S 150 98, 161 101 S 182 93, 196 93 S 224 97, 240 95.5 S 262 96, 276 96" fill="none" stroke={wave} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/>
-      <circle cx="276" cy="96" r="6" fill="#34D399" stroke={face} strokeWidth="2"/>
+      <circle cx="276" cy="96" r="6" fill="#F2B84B" stroke={face} strokeWidth="2"/>
     </svg>
   );
 }

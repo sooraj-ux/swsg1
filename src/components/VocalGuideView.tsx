@@ -24,7 +24,7 @@ const BASICS = [
   },
   {
     q: 'What does “in tune” mean?',
-    a: 'Every note has an exact pitch, how high or low it sounds. Being in tune means your voice hits that pitch. On screen, that is when your line sits between the two gold lines and turns green.',
+    a: 'Every note has an exact pitch, how high or low it sounds. Being in tune means your voice hits that pitch. On screen, that is when your line sits on the glowing string and turns gold.',
   },
   {
     q: 'Higher and lower?',
@@ -71,7 +71,7 @@ const HIGH_PITCH_TECHNIQUES = [
     doCue:
       'Breathe in low, into your belly, and let the air out slowly and evenly. Sing “Aaa” rather than “Eee” on high notes.',
     avoidCue:
-      'Singing louder to force a high note makes the voice crack and jump above the gold lines.',
+      'Singing louder to force a high note makes the voice crack and jump above the string.',
   },
 ];
 
@@ -232,7 +232,7 @@ export function VocalGuideView({
             What does &ldquo;A little higher&rdquo; mean?
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            When the app says <strong>&ldquo;A little higher&rdquo;</strong>, your voice is just below the gold lines. Slide your voice up gently, the way it rises when you ask a question.
+            When the app says <strong>&ldquo;A little higher&rdquo;</strong>, your voice is just below the string. Slide your voice up gently, the way it rises when you ask a question.
           </p>
           <p className="text-sm text-slate-600 leading-relaxed">
             If you keep hearing it on every note, your Sa may be set too high for your voice (it is now{' '}
@@ -262,7 +262,7 @@ export function VocalGuideView({
         {/* Section 3: Holding Steady Between the Two Lines */}
         <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
           <h2 className="font-display text-xl font-semibold text-slate-900">
-            Holding steady between the gold lines
+            Holding steady on the string
           </h2>
           <div className="space-y-3">
             {STEADY_LINE_TIPS.map((item) => (

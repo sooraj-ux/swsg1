@@ -4,6 +4,8 @@ import { difficultyLabel } from '../data/sargam';
 import { PracticeExercise } from '../types/music';
 import { LessonStatus, nextUpLesson, recommendedBefore } from '../utils/lessonProgress';
 import { TanpuraArt } from './TanpuraArt';
+import { KolamPath } from './KolamPath';
+import { GlossaryText } from './Glossary';
 
 interface LessonListProps {
   lessonStatuses: LessonStatus[];
@@ -33,15 +35,17 @@ export function LessonList({
 
   return (
     <div className="space-y-3">
+      <KolamPath lessonStatuses={lessonStatuses} currentLessonId={currentLessonId} onOpenLesson={onOpenLesson} />
+
       {showNextUp && (
         <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 min-h-[150px]">
-          <p className="text-[11px] font-bold tracking-wider uppercase text-blue-700">
-            Next up · Lesson {nextUp.lesson.order}
-          </p>
+          <p className="text-sm font-semibold text-blue-700">Next up: lesson {nextUp.lesson.order}</p>
           <p className="mt-1 font-display text-lg font-semibold text-slate-900 max-w-[62%] leading-snug">
             {nextUp.lesson.title}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500 max-w-[58%]">{nextUp.lesson.countLabel}</p>
+          <p className="mt-1 text-sm text-slate-600 max-w-[62%] leading-snug">
+            <GlossaryText text={nextUp.lesson.subtitle} />
+          </p>
           <button
             type="button"
             onClick={() => onOpenLesson(nextUp.lesson)}
@@ -79,9 +83,9 @@ export function LessonList({
                 <span
                   className={`grid place-items-center w-7 h-7 shrink-0 rounded-full text-xs font-bold ${
                     status.complete
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-saffron-400 text-slate-950'
                       : selected
-                        ? 'bg-saffron-400 text-slate-950'
+                        ? 'bg-slate-100 text-slate-900 ring-2 ring-saffron-400'
                         : 'bg-slate-100 text-slate-600'
                   }`}
                 >
@@ -89,19 +93,19 @@ export function LessonList({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-sm font-semibold text-slate-900">{item.title}</span>
+                    <span className="text-base font-semibold text-slate-900">{item.title}</span>
                     {status.best !== null && (
                       <span
                         className={`text-xs tabular-nums whitespace-nowrap ${
-                          status.complete ? 'text-emerald-700 font-semibold' : 'text-slate-500'
+                          status.complete ? 'text-slate-900 font-semibold' : 'text-slate-500'
                         }`}
                       >
                         {status.best}/100
                       </span>
                     )}
                   </span>
-                  <span className="block text-xs text-slate-500 mt-0.5">{item.subtitle}</span>
-                  <span className="block text-[11px] text-slate-400 mt-0.5">
+                  <span className="block text-sm text-slate-500 mt-0.5">{item.subtitle}</span>
+                  <span className="block text-xs text-slate-500 mt-0.5">
                     {difficultyLabel(item.difficulty)} · {item.countLabel}
                     {item.mode === 'graduation' &&
                       ` · passed on ${graduation.daysPassed} of ${graduation.daysNeeded} days`}
