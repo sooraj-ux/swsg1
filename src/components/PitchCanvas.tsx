@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useRef } from 'react';
+import { ReactNode, RefObject, useEffect, useRef } from 'react';
 import { getSwaraScript, scriptLetter } from '../utils/swaraScript';
 import {
   PitchAlignment,
@@ -20,6 +20,8 @@ interface PitchCanvasProps {
   height?: number;
   /** Phone view: no in-canvas direction labels, and a 4px live mic-level bar at the bottom. */
   compact?: boolean;
+  /** A line drawn above the graph, inside the same dark panel (the coach message). */
+  header?: ReactNode;
 }
 
 export const HISTORY_WINDOW_MS = 5500;
@@ -64,6 +66,7 @@ export function PitchCanvas({
   holdProgressRef,
   height = 420,
   compact = false,
+  header,
 }: PitchCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const minSemiRef = useRef<number>(-1.5);
@@ -492,16 +495,16 @@ export function PitchCanvas({
   }, [historyRef, liveSemitoneRef, liveAlignmentRef, holdProgressRef]);
 
   return (
-    <div
-      className="theme-ink relative w-full overflow-hidden rounded-xl bg-slate-900 border border-slate-800"
-      style={{ height }}
-    >
+    <div className="theme-ink relative w-full overflow-hidden rounded-xl bg-slate-900 border border-slate-800">
+      {header}
+      <div style={{ height }}>
       <canvas
         ref={canvasRef}
         className="block w-full h-full"
         role="img"
         aria-label="Your voice as a moving line, with the note to sing drawn as a glowing string. Stay on the string."
       />
+      </div>
     </div>
   );
 }

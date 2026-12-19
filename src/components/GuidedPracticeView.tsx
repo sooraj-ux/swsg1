@@ -55,6 +55,8 @@ interface GuidedPracticeViewProps {
   onMatchVoiceToSa: () => void;
   exercise: PracticeExercise;
   onSelectExercise: (ex: PracticeExercise) => void;
+  /** Opens a lesson and starts singing it. */
+  onStartLesson: (ex: PracticeExercise) => void;
   stepIndex: number;
   onSelectStep: (index: number) => void;
   phase: PracticePhase;
@@ -121,6 +123,7 @@ export function GuidedPracticeView({
   onMatchVoiceToSa,
   exercise,
   onSelectExercise,
+  onStartLesson,
   stepIndex,
   onSelectStep,
   phase,
@@ -165,6 +168,18 @@ export function GuidedPracticeView({
   const isPlayer = layout === 'player';
   const [sheetOpen, setSheetOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showVolume, setShowVolume] = useState(false);
+  // The tip only appears when it can help: after a few seconds off the note.
+  const [offAWhile, setOffAWhile] = useState(false);
+  const isOff = phase === 'singing' && (liveAlignment === 'flat' || liveAlignment === 'sharp');
+  useEffect(() => {
+    if (!isOff) {
+      setOffAWhile(false);
+      return;
+    }
+    const t = window.setTimeout(() => setOffAWhile(true), 2500);
+    return () => window.clearTimeout(t);
+  }, [isOff]);
   // On phones the results replace the canvas; bring them into view.
   useEffect(() => {
     if (isPlayer && phase === 'exercise_complete') window.scrollTo({ top: 0 });
@@ -223,7 +238,7 @@ export function GuidedPracticeView({
     if (phase === 'idle') {
       return {
         tone: 'idle',
-        title: 'Tap “Start lesson” to begin',
+        title: 'Tap Start to begin',
         sub: `You'll hear “${name}” first. Then sing it back.`,
       };
     }
@@ -265,14 +280,6 @@ export function GuidedPracticeView({
     return { tone: 'listen', title: `Your turn: sing “${name}”`, sub: `Stretch it out: “${name}aaa…”` };
   })();
 
-  const coachStyles: Record<CoachTone, string> = {
-    idle: 'bg-slate-100 border-slate-200 text-slate-900',
-    listen: 'bg-slate-50 border-brass-400/50 text-slate-900',
-    good: 'bg-saffron-300/20 border-saffron-400 text-slate-900',
-    low: 'bg-red-50 border-red-200 text-red-900',
-    high: 'bg-amber-50 border-amber-300 text-amber-950',
-    done: 'bg-saffron-300/20 border-saffron-400 text-slate-900',
-  };
 
   const CoachIcon =
     coach.tone === 'good' || coach.tone === 'done'
@@ -339,6 +346,10 @@ export function GuidedPracticeView({
             : lessonTip ??
               'Hold a long open “aa” sound after the first letter. A long vowel gives a smooth, steady line.';
 
+  // The key to the picture, for the first few lessons only
+  const showLegend = exercise.order <= 3;
+  const showTip = phase === 'singing' && (struggling || offAWhile);
+
   const passedThisTime =
     avgSessionScore !== null && avgSessionScore >= exercise.unlockThreshold;
 
@@ -351,7 +362,7 @@ export function GuidedPracticeView({
       <div className="flex items-end justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <p className="text-xs font-medium text-slate-500 truncate">
-            {exercise.title} · Note {noteNumber} of {exercise.steps.length}
+            {isPlayer ? `Note ${noteNumber} of ${exercise.steps.length}` : `${exercise.title}: note ${noteNumber} of ${exercise.steps.length}`}
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-none">
             {targetSwara.label}
@@ -362,7 +373,7 @@ export function GuidedPracticeView({
           </h1>
         </div>
         <div className="text-right shrink-0">
-          <p className="text-[11px] text-slate-500">You&apos;re singing</p>
+          <p className="text-xs text-slate-500">You&apos;re singing</p>
           <p className="font-display text-xl font-semibold text-slate-900">
             {liveReading.nearestSwara && hasInput ? liveReading.nearestSwara.label : '—'}
           </p>
@@ -371,39 +382,25 @@ export function GuidedPracticeView({
     </>
   );
 
-  const coachBanner = (
-    <>
-      {/* Big, plain-language coach */}
-      <div
-        aria-live="polite"
-        className={`rounded-xl border px-4 py-3 transition-colors duration-200 ${coachStyles[coach.tone]}`}
-      >
-        <div className="flex items-center gap-3">
-          <span className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-white/70">
-            <CoachIcon className="w-5 h-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-base sm:text-lg font-semibold leading-tight">{coach.title}</p>
-            {coach.sub && <p className="text-sm opacity-80 mt-0.5">{coach.sub}</p>}
-          </div>
-        </div>
-        {phase === 'singing' && hasInput && (
-          <div
-            className="mt-3 h-1.5 rounded-full bg-white/60 overflow-hidden"
-            role="progressbar"
-            aria-label="How long you've held the note"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(holdFraction * 100)}
-          >
-            <div
-              className="h-full rounded-full bg-saffron-500 transition-[width] duration-100"
-              style={{ width: `${Math.round(holdFraction * 100)}%` }}
-            />
-          </div>
+  const coachColor: Record<CoachTone, string> = {
+    idle: 'text-slate-100',
+    listen: 'text-slate-50',
+    good: 'text-saffron-300',
+    low: 'text-[#F6A08B]',
+    high: 'text-[#F6A08B]',
+    done: 'text-saffron-300',
+  };
+  // The coach, as one line at the top of the pitch picture
+  const coachLine = (
+    <div aria-live="polite" className={`flex items-start gap-2.5 px-4 pt-3 pb-1 ${coachColor[coach.tone]}`}>
+      <CoachIcon className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
+      <div className="min-w-0">
+        <p className="text-lg font-semibold leading-tight">{coach.title}</p>
+        {coach.sub && (phase === 'idle' || phase === 'listening' || !hasInput) && (
+          <p className="text-sm text-slate-300 mt-0.5">{coach.sub}</p>
         )}
       </div>
-    </>
+    </div>
   );
 
   const alerts = (
@@ -456,8 +453,9 @@ export function GuidedPracticeView({
         liveSemitoneRef={liveSemitoneRef}
         liveAlignmentRef={liveAlignmentRef}
         holdProgressRef={holdProgressRef}
-        height={isPlayer ? 280 : 360}
+        height={isPlayer ? 260 : 280}
         compact={isPlayer}
+        header={coachLine}
       />
     </>
   );
@@ -467,7 +465,7 @@ export function GuidedPracticeView({
       {/* How to read the picture + view options */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-          <VoiceLegend />
+          {showLegend && <VoiceLegend />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="How much to show" className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-full">
@@ -496,6 +494,16 @@ export function GuidedPracticeView({
             <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
             {virtualMode ? 'Demo on' : 'No mic? Demo'}
           </button>
+          <button
+            type="button"
+            onClick={() => setShowVolume((v) => !v)}
+            aria-pressed={showVolume}
+            className={`px-3 py-1 text-xs font-medium rounded-full border transition-colors whitespace-nowrap ${
+              showVolume ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
+            }`}
+          >
+            {showVolume ? 'Hide volume' : 'Show volume'}
+          </button>
         </div>
       </div>
     </>
@@ -519,7 +527,7 @@ export function GuidedPracticeView({
           ) : (
             <>
               <Play className="w-4 h-4" aria-hidden="true" />
-              {phase === 'exercise_complete' ? 'Sing again' : stepIndex > 0 ? 'Continue' : 'Start lesson'}
+              {phase === 'exercise_complete' ? 'Sing again' : stepIndex > 0 ? 'Resume' : 'Start'}
             </>
           )}
         </button>
@@ -531,7 +539,7 @@ export function GuidedPracticeView({
           <SkipForward className="w-4 h-4" aria-hidden="true" />
           <span className="hidden sm:inline">Skip</span>
         </button>
-        <button type="button" onClick={onResetExercise} className={secondaryBtn} title="Start this lesson over">
+        <button type="button" onClick={onResetExercise} className={secondaryBtn} title="Start again from the first note">
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
           <span className="hidden sm:inline">Restart</span>
         </button>
@@ -580,48 +588,36 @@ export function GuidedPracticeView({
     </>
   );
 
+  // The notes in this lesson as a thin strip; tap one to practise just that note
   const noteChips = (
-    <>
-      {/* Notes in this lesson */}
-      <div className="pt-1 space-y-2">
-        <p className="text-xs text-slate-500">
-          Notes in this lesson. Tap one to practise just that note.
-        </p>
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-          {exercise.steps.map((swaraId, idx) => {
-            const note = getSwaraById(scale, swaraId);
-            const completedStat = completedStats.find((s) => s.stepIndex === idx);
-            const isCurrent = idx === stepIndex && phase !== 'exercise_complete';
-            return (
-              <button
-                key={`${swaraId}-${idx}`}
-                type="button"
-                onClick={() => onSelectStep(idx)}
-                className={`relative flex flex-col items-center justify-center py-2.5 px-2 rounded-xl border text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 ${
-                  isCurrent
-                    ? 'bg-saffron-300/30 border-saffron-500 text-slate-900 shadow-[0_0_0_3px_rgba(242,184,75,0.2)]'
-                    : completedStat
-                      ? 'bg-white border-brass-400/60 text-slate-900 hover:bg-slate-50'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'
-                }`}
-              >
-                <span className="font-display text-base font-semibold leading-tight">{note.label}</span>
-                <span className="text-xs text-slate-500 mt-0.5">
-                  <SwaraGlyph id={note.id} className="mr-1" />
-                  {note.swarasthana}
-                </span>
-                {completedStat && (
-                  <Check className="w-3.5 h-3.5 text-brass-400 absolute top-1.5 right-1.5" aria-label="Sung" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </>
+    <nav aria-label="Notes in this lesson" className="flex flex-wrap gap-1.5">
+      {exercise.steps.map((swaraId, idx) => {
+        const note = getSwaraById(scale, swaraId);
+        const done = completedStats.some((s) => s.stepIndex === idx);
+        const isCurrent = idx === stepIndex && phase !== 'exercise_complete';
+        return (
+          <button
+            key={`${swaraId}-${idx}`}
+            type="button"
+            onClick={() => onSelectStep(idx)}
+            aria-current={isCurrent ? 'step' : undefined}
+            aria-label={`Note ${idx + 1}: ${note.label}${done ? ', sung' : ''}. Practise from here.`}
+            className={`min-w-9 h-8 px-2 rounded-full text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 ${
+              isCurrent
+                ? 'bg-saffron-400 text-slate-950'
+                : done
+                  ? 'text-slate-900 underline decoration-brass-400 decoration-2 underline-offset-4 hover:bg-slate-100'
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            {note.label}
+          </button>
+        );
+      })}
+    </nav>
   );
 
-  const tipBar = (
+  const tipBar = !showTip ? null : (
     <>
       {/* One simple singing tip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200/80 text-sm text-slate-600">
@@ -646,7 +642,7 @@ export function GuidedPracticeView({
       ? { label: `Try ${weakestStat.swaraLabel} again`, onClick: () => onSelectStep(weakestStat.stepIndex) }
       : passedThisTime || (isGraduation && graduation.lastAttempt?.passed)
         ? { label: 'Next lesson', onClick: onNextExercise }
-        : { label: 'Sing this lesson again', onClick: onResetExercise };
+        : { label: 'Sing again', onClick: onResetExercise };
 
   const summary = summarizeTake(completedStats, toleranceCents, avgSessionScore, avgSessionStability);
 
@@ -723,7 +719,7 @@ export function GuidedPracticeView({
             )}
             {primaryAction.onClick !== onResetExercise && (
               <button type="button" onClick={onResetExercise} className="py-1.5 text-slate-600 hover:text-slate-900 underline-offset-4 hover:underline">
-                Sing this again
+                Sing again
               </button>
             )}
             <button type="button" onClick={onOpenProgress} className="py-1.5 text-slate-600 hover:text-slate-900 underline-offset-4 hover:underline">
@@ -850,10 +846,6 @@ export function GuidedPracticeView({
             </button>
             <p className="flex-1 min-w-0 truncate text-sm font-semibold">
               {exercise.title}
-              <span className="font-normal text-slate-300">
-                {' '}
-                · {finished ? 'done' : `${noteNumber} of ${exercise.steps.length}`}
-              </span>
             </p>
             <div className="relative">
               <button
@@ -942,18 +934,19 @@ export function GuidedPracticeView({
                 droneActive={droneActive}
                 onClick={() => setSheetOpen(true)}
               />
-              <div className="bg-white border border-slate-200 rounded-2xl p-3 space-y-3">
+              <div className="space-y-3">
                 {targetHeader}
-                {coachBanner}
+                {noteChips}
                 {alerts}
                 {canvasEl}
-                <div className="text-xs text-slate-600">
-                  <VoiceLegend />
-                </div>
+                {showLegend && (
+                  <div className="text-xs text-slate-600">
+                    <VoiceLegend />
+                  </div>
+                )}
+                {tipBar}
                 {demoPanel}
-                {noteChips}
               </div>
-              {tipBar}
               {/* Main actions stay at the bottom, where a thumb reaches */}
               <div className="sticky bottom-0 z-20 -mx-3 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[var(--color-page)] via-[var(--color-page)] to-transparent">
                 {controls}
@@ -975,36 +968,30 @@ export function GuidedPracticeView({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
       <section aria-label="Singing area" className="space-y-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="space-y-4">
           {targetHeader}
-          {coachBanner}
+          {noteChips}
           {alerts}
           {canvasEl}
           {legendRow}
-          {controls}
-          {/* Separate volume panel (same time axis as the pitch graph above) */}
-          <WaveformStrip historyRef={historyRef} height={64} />
-          {demoPanel}
-          {noteChips}
           {tipBar}
+          {controls}
+          {/* Volume panel (same time axis as the pitch graph), on request */}
+          {showVolume && <WaveformStrip historyRef={historyRef} height={64} />}
+          {demoPanel}
         </div>
 
         {phase === 'exercise_complete' && resultsCard}
       </section>
 
       <aside aria-label="Lessons and settings" className="space-y-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-          <div>
-            <h2 className="font-display text-lg font-semibold text-slate-900">Lessons</h2>
-            <p className="text-xs text-slate-500">
-              Score {PRACTICE_EXERCISES[0].unlockThreshold} or more to tick a lesson off and open the next one.
-            </p>
-          </div>
+        <div className="space-y-3">
+          <h2 className="font-display text-xl font-semibold text-slate-900">Lessons</h2>
           <LessonList
             lessonStatuses={lessonStatuses}
             currentLessonId={exercise.id}
             graduation={graduation}
-            onOpenLesson={onSelectExercise}
+            onStartLesson={onStartLesson}
           />
         </div>
 

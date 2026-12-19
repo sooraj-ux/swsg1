@@ -1040,6 +1040,21 @@ export default function App() {
     [exercise.id, handleSelectExercise]
   );
 
+  /** "Start" on a lesson: open it (the player on phones) and begin singing. */
+  const handleStartLesson = useCallback(
+    (lesson: PracticeExercise) => {
+      if (isMobile) {
+        handleOpenLessonInPlayer(lesson);
+      } else {
+        if (lesson.id !== exercise.id) handleSelectExercise(lesson);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      setActiveView('practice');
+      setAutoStartLesson(true);
+    },
+    [isMobile, exercise.id, handleOpenLessonInPlayer, handleSelectExercise]
+  );
+
   const handleExitPlayer = useCallback(() => {
     if (phase === 'listening' || phase === 'singing' || phase === 'note_complete') {
       clearPendingTransitions();
@@ -1158,6 +1173,7 @@ export default function App() {
       onMatchVoiceToSa={handleMatchVoiceToSa}
       exercise={exercise}
       onSelectExercise={handleSelectExercise}
+      onStartLesson={handleStartLesson}
       stepIndex={stepIndex}
       onSelectStep={handleSelectStep}
       phase={phase}
@@ -1233,18 +1249,13 @@ export default function App() {
         {activeView === 'practice' &&
           (isMobile ? (
             <div className="space-y-4">
-              <div>
-                <h1 className="font-display text-2xl font-semibold text-slate-900">Lessons</h1>
-                <p className="text-sm text-slate-600">
-                  Score 70 or more to tick a lesson off and open the next one.
-                </p>
-              </div>
+              <h1 className="sr-only">Lessons</h1>
               <LessonList
                 lessonStatuses={lessonStatuses}
                 currentLessonId={null}
                 graduation={graduationSummary}
-                onOpenLesson={handleOpenLessonInPlayer}
-                alwaysShowNextUp
+                onStartLesson={handleStartLesson}
+                hero
               />
             </div>
           ) : (
@@ -1288,6 +1299,8 @@ export default function App() {
             onStartPractice={() => handleSelectView('practice')}
             onPracticeSwaraInLab={handlePracticeSwaraInLab}
             compact={isMobile}
+            lessonsDone={lessonStatuses.filter((s) => s.complete).length}
+            lessonsTotal={lessonStatuses.length}
           />
         )}
 
@@ -1316,8 +1329,8 @@ export default function App() {
       <footer className="border-t border-slate-200/70 mt-6">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <span>
-            <span className="font-display font-semibold text-slate-700">SwaraLine</span> · sing,
-            see, and learn your swaras
+            <span className="font-display font-semibold text-slate-700">SwaraLine.</span> Sing, see
+            and learn your swaras.
           </span>
           <span className="flex items-center gap-4">
             <button type="button" onClick={() => setWelcomeStep(0)} className="hover:text-slate-900 hover:underline">
@@ -1328,7 +1341,7 @@ export default function App() {
               onClick={() => handleSelectView('engine')}
               className="hover:text-slate-900 hover:underline"
             >
-              For the curious: audio engine
+              How the pitch tracking works
             </button>
           </span>
         </div>
