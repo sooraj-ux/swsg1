@@ -24,7 +24,7 @@ function BrandMark() {
   return (
     <span
       aria-hidden="true"
-      className="relative grid place-items-center shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-saffron-300 via-saffron-400 to-saffron-600 shadow-[0_0_0_3px_rgba(242,184,75,0.18),0_6px_18px_-6px_rgba(242,184,75,0.6)]"
+      className="relative grid place-items-center shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-saffron-400"
     >
       <span className="font-display text-[17px] leading-none text-slate-950 translate-y-[1px]">सा</span>
     </span>
@@ -42,7 +42,7 @@ export function TopBar({
   onToggleTheme,
 }: TopBarProps) {
   return (
-    <header className="theme-ink sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md text-slate-50">
+    <header className="theme-ink sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md text-slate-50 border-b border-slate-800">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
         <button
           type="button"
@@ -51,7 +51,7 @@ export function TopBar({
         >
           <BrandMark />
           <span className="font-display text-xl sm:text-[22px] font-semibold tracking-tight whitespace-nowrap">
-            Swara<span className="italic font-medium text-saffron-400">Line</span>
+            SwaraLine
           </span>
         </button>
 
@@ -103,7 +103,7 @@ export function TopBar({
             disabled={micLoading}
             className={`inline-flex items-center gap-1.5 sm:gap-2 pl-3 pr-3.5 sm:pl-3.5 sm:pr-4 py-2 text-sm font-semibold rounded-full transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:opacity-60 ${
               micActive
-                ? 'bg-blue-600 text-slate-50 hover:bg-blue-500 shadow-[0_0_0_4px_rgba(191,76,51,0.25)]'
+                ? 'bg-blue-600 text-slate-50 hover:bg-blue-500'
                 : 'bg-saffron-400 text-slate-950 hover:bg-saffron-300'
             }`}
           >
@@ -126,11 +126,6 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Brass rule: a thin gradient line under the header */}
-      <div
-        aria-hidden="true"
-        className="h-[2px] bg-gradient-to-r from-transparent via-saffron-400/80 to-transparent"
-      />
 
     </header>
   );

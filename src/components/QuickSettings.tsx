@@ -363,7 +363,7 @@ export function QuickSettingsPanel(props: QuickSettingsProps) {
   );
 }
 
-/** The tappable summary above the canvas: "Sa: D3 (2 kattai) · Easy · 🔊". */
+/** The tappable summary above the canvas: "Sa D3, 2 kattai, Easy" and the drone icon. */
 export function QuickSettingsPill({
   shruti,
   difficultyLabel,
@@ -386,14 +386,12 @@ export function QuickSettingsPill({
       <span className="inline-flex items-center gap-2 min-w-0">
         <SlidersHorizontal className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
         <span className="truncate">
-          <span className="font-semibold">Sa: {shruti.label}</span>
-          <span className="text-slate-500"> ({shrutiKattai(shruti)} kattai)</span>
-          <span className="text-slate-400"> · </span>
+          <span className="font-semibold">Sa {shruti.label}</span>
+          <span className="text-slate-500">, {shrutiKattai(shruti)} kattai, </span>
           {difficultyLabel}
-          <span className="text-slate-400"> · </span>
         </span>
         <DroneIcon
-          className={`w-4 h-4 shrink-0 ${droneActive ? 'text-emerald-700' : 'text-slate-400'}`}
+          className={`w-4 h-4 shrink-0 ${droneActive ? 'text-brass-400' : 'text-slate-400'}`}
           aria-label={droneActive ? 'Drone on' : 'Drone off'}
         />
       </span>

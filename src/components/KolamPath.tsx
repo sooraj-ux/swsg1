@@ -5,7 +5,10 @@ import { LessonStatus } from '../utils/lessonProgress';
 interface KolamPathProps {
   lessonStatuses: LessonStatus[];
   currentLessonId: string | null;
-  onOpenLesson: (lesson: PracticeExercise) => void;
+  /** Tapping a dot shows that lesson. */
+  onPickLesson: (lesson: PracticeExercise) => void;
+  /** Phones: large, centred, the main thing on the Lessons screen. */
+  hero?: boolean;
 }
 
 // Eight dots on a 3×3 pulli grid, going round the centre. Lesson 1 starts at
@@ -37,7 +40,7 @@ function segment(a: [number, number], b: [number, number]): string {
  * next dot; finishing all eight closes the ring. The newest line draws itself
  * once, the first time you see it.
  */
-export function KolamPath({ lessonStatuses, currentLessonId, onOpenLesson }: KolamPathProps) {
+export function KolamPath({ lessonStatuses, currentLessonId, onPickLesson, hero = false }: KolamPathProps) {
   const count = Math.min(DOTS.length, lessonStatuses.length);
   const statuses = lessonStatuses.slice(0, count);
   const doneCount = statuses.filter((s) => s.complete).length;
@@ -61,10 +64,10 @@ export function KolamPath({ lessonStatuses, currentLessonId, onOpenLesson }: Kol
 
   let completedSoFar = 0;
   return (
-    <figure className="flex items-center gap-4">
+    <figure className={hero ? 'flex flex-col items-center gap-3' : 'flex items-center gap-4'}>
       <svg
         viewBox="0 0 200 200"
-        className="w-28 h-28 sm:w-32 sm:h-32 shrink-0"
+        className={hero ? 'w-56 h-56 shrink-0' : 'w-28 h-28 shrink-0'}
         role="img"
         aria-label={`Your kolam: ${doneCount} of ${count} lessons done`}
       >
@@ -104,7 +107,7 @@ export function KolamPath({ lessonStatuses, currentLessonId, onOpenLesson }: Kol
         {/* Dots */}
         {statuses.map((st, i) => {
           const [x, y] = DOTS[i];
-          const isCurrent = st.lesson.id === currentLessonId;
+          const isCurrent = currentLessonId ? st.lesson.id === currentLessonId : i === statuses.findIndex((x) => !x.complete);
           const open = st.complete || st.unlocked;
           return (
             <g key={`dot-${st.lesson.id}`}>
@@ -126,11 +129,11 @@ export function KolamPath({ lessonStatuses, currentLessonId, onOpenLesson }: Kol
                   role="button"
                   tabIndex={0}
                   aria-label={`Lesson ${st.lesson.order}: ${st.lesson.title}${st.complete ? ', done' : ''}`}
-                  onClick={() => onOpenLesson(st.lesson)}
+                  onClick={() => onPickLesson(st.lesson)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      onOpenLesson(st.lesson);
+                      onPickLesson(st.lesson);
                     }
                   }}
                 />
@@ -139,13 +142,13 @@ export function KolamPath({ lessonStatuses, currentLessonId, onOpenLesson }: Kol
           );
         })}
       </svg>
-      <figcaption className="text-sm text-slate-600 leading-snug">
-        <span className="block font-display text-lg font-semibold text-slate-900">
+      <figcaption className={`text-sm text-slate-600 leading-snug ${hero ? 'max-w-[32ch] text-balance' : ''}`}>
+        <span className={`block font-display font-semibold text-slate-900 ${hero ? 'text-2xl' : 'text-lg'}`}>
           {allDone ? 'Your kolam is complete' : `${doneCount} of ${count} lessons done`}
         </span>
         {allDone
           ? 'Stage 1 is finished. Every line is drawn.'
-          : 'Each lesson you finish draws the next line of your kolam.'}
+          : 'Score 70 or more in a lesson to draw its line.'}
       </figcaption>
     </figure>
   );

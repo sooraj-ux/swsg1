@@ -42,7 +42,7 @@ export function ShrutiPicker({ shruti, onChange, onPreview }: ShrutiPickerProps)
         <div className="flex-1 min-w-0 text-center rounded-lg bg-slate-900 text-white py-1.5 px-2">
           <span className="block text-sm font-semibold leading-tight">{shrutiShortLabel(shruti)}</span>
           <span className="block text-[11px] text-slate-300 leading-tight">
-            {shruti.label} · {shruti.frequency.toFixed(0)} Hz · {shrutiKattai(shruti)} kattai
+            {shrutiKattai(shruti)} kattai, {shruti.frequency.toFixed(0)} Hz
           </span>
         </div>
 

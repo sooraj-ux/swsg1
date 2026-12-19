@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { Check, ChevronDown, Play } from 'lucide-react';
 import { difficultyLabel } from '../data/sargam';
 import { PracticeExercise } from '../types/music';
 import { LessonStatus, nextUpLesson, recommendedBefore } from '../utils/lessonProgress';
-import { TanpuraArt } from './TanpuraArt';
 import { KolamPath } from './KolamPath';
 import { GlossaryText } from './Glossary';
 
@@ -12,76 +11,84 @@ interface LessonListProps {
   /** The lesson open in the player (highlighted), if any. */
   currentLessonId: string | null;
   graduation: { daysPassed: number; daysNeeded: number };
-  onOpenLesson: (lesson: PracticeExercise) => void;
-  /** Show the "Next up" card even when that lesson is the one already open. */
-  alwaysShowNextUp?: boolean;
+  /** Opens the lesson and starts singing. */
+  onStartLesson: (lesson: PracticeExercise) => void;
+  /** Phones: the kolam is the centre of the screen. */
+  hero?: boolean;
 }
 
 /**
- * The lesson path: a "Next up" card, then every lesson with its tick, best
- * score and difficulty. Later lessons are dimmed; tapping one asks first.
+ * The lesson path: the kolam with the next lesson under it, then every lesson
+ * by name. Tap a lesson to see what it is and start it. Later lessons are
+ * dimmed and say which one is recommended first.
  */
 export function LessonList({
   lessonStatuses,
   currentLessonId,
   graduation,
-  onOpenLesson,
-  alwaysShowNextUp = false,
+  onStartLesson,
+  hero = false,
 }: LessonListProps) {
-  const [lockedPrompt, setLockedPrompt] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const nextUp = nextUpLesson(lessonStatuses);
-  const showNextUp =
-    !nextUp.complete && (alwaysShowNextUp || nextUp.lesson.id !== currentLessonId);
+  const allDone = lessonStatuses.every((s) => s.complete);
+
+  const pick = (lessonId: string) => {
+    setExpandedId(lessonId);
+    // Bring the lesson's details into view (the kolam can sit above it).
+    requestAnimationFrame(() =>
+      document.getElementById(`lesson-${lessonId}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    );
+  };
 
   return (
-    <div className="space-y-3">
-      <KolamPath lessonStatuses={lessonStatuses} currentLessonId={currentLessonId} onOpenLesson={onOpenLesson} />
+    <div className={hero ? 'space-y-8' : 'space-y-5'}>
+      <div className={hero ? 'flex flex-col items-center text-center gap-4' : 'space-y-3'}>
+        <KolamPath
+          lessonStatuses={lessonStatuses}
+          currentLessonId={currentLessonId}
+          onPickLesson={(lesson) => pick(lesson.id)}
+          hero={hero}
+        />
+        {!allDone && (
+          <div className={hero ? 'space-y-3' : 'space-y-2'}>
+            <p className="text-base text-slate-600">
+              Next: <span className="font-semibold text-slate-900">{nextUp.lesson.title}</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => onStartLesson(nextUp.lesson)}
+              className={`inline-flex items-center justify-center gap-2 rounded-full bg-blue-700 text-white font-semibold hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 focus-visible:ring-offset-2 ${
+                hero ? 'px-8 py-3.5 text-lg' : 'px-5 py-2.5 text-base'
+              }`}
+            >
+              <Play className="w-4 h-4" aria-hidden="true" />
+              Start
+            </button>
+          </div>
+        )}
+      </div>
 
-      {showNextUp && (
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 min-h-[150px]">
-          <p className="text-sm font-semibold text-blue-700">Next up: lesson {nextUp.lesson.order}</p>
-          <p className="mt-1 font-display text-lg font-semibold text-slate-900 max-w-[62%] leading-snug">
-            {nextUp.lesson.title}
-          </p>
-          <p className="mt-1 text-sm text-slate-600 max-w-[62%] leading-snug">
-            <GlossaryText text={nextUp.lesson.subtitle} />
-          </p>
-          <button
-            type="button"
-            onClick={() => onOpenLesson(nextUp.lesson)}
-            className="relative z-10 mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-full bg-blue-700 text-white hover:bg-blue-800"
-          >
-            Continue lesson <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <TanpuraArt className="pointer-events-none absolute right-1 -bottom-7 w-[150px]" />
-        </div>
-      )}
-
-      <ol className="space-y-1">
+      <ol className="divide-y divide-slate-200/70">
         {lessonStatuses.map((status) => {
           const item = status.lesson;
           const selected = item.id === currentLessonId;
           const locked = !status.unlocked && !status.complete;
           const before = locked ? recommendedBefore(lessonStatuses, item.id) : null;
+          const open = expandedId === item.id;
           return (
-            <li key={item.id}>
+            <li key={item.id} id={`lesson-${item.id}`} className="scroll-mt-20">
               <button
                 type="button"
-                onClick={() => {
-                  if (locked && before) {
-                    setLockedPrompt(lockedPrompt === item.id ? null : item.id);
-                    return;
-                  }
-                  setLockedPrompt(null);
-                  onOpenLesson(item);
-                }}
-                aria-describedby={locked ? `lock-${item.id}` : undefined}
-                className={`w-full flex items-start gap-3 text-left p-2.5 rounded-xl transition-colors ${
-                  selected ? 'bg-saffron-300/25 ring-1 ring-saffron-400/60' : 'hover:bg-slate-50'
-                } ${locked && !selected ? 'opacity-55' : ''}`}
+                onClick={() => setExpandedId(open ? null : item.id)}
+                aria-expanded={open}
+                aria-controls={`lesson-panel-${item.id}`}
+                className={`w-full flex items-center gap-3 text-left py-3 px-1 rounded-lg transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 ${
+                  locked && !open ? 'opacity-55' : ''
+                }`}
               >
                 <span
-                  className={`grid place-items-center w-7 h-7 shrink-0 rounded-full text-xs font-bold ${
+                  className={`grid place-items-center w-7 h-7 shrink-0 rounded-full text-sm font-semibold ${
                     status.complete
                       ? 'bg-saffron-400 text-slate-950'
                       : selected
@@ -91,57 +98,52 @@ export function LessonList({
                 >
                   {status.complete ? <Check className="w-4 h-4" aria-label="Done" /> : item.order}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="text-base font-semibold text-slate-900">{item.title}</span>
-                    {status.best !== null && (
-                      <span
-                        className={`text-xs tabular-nums whitespace-nowrap ${
-                          status.complete ? 'text-slate-900 font-semibold' : 'text-slate-500'
-                        }`}
-                      >
-                        {status.best}/100
-                      </span>
-                    )}
+                <span className="flex-1 min-w-0 text-base font-semibold text-slate-900">{item.title}</span>
+                {status.best !== null && (
+                  <span className="text-sm tabular-nums text-slate-500" aria-label={`Best score ${status.best}`}>
+                    {status.best}
                   </span>
-                  <span className="block text-sm text-slate-500 mt-0.5">{item.subtitle}</span>
-                  <span className="block text-xs text-slate-500 mt-0.5">
-                    {difficultyLabel(item.difficulty)} · {item.countLabel}
-                    {item.mode === 'graduation' &&
-                      ` · passed on ${graduation.daysPassed} of ${graduation.daysNeeded} days`}
-                  </span>
-                </span>
+                )}
+                <ChevronDown
+                  className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
               </button>
-              {lockedPrompt === item.id && before && (
-                <div
-                  id={`lock-${item.id}`}
-                  role="alert"
-                  className="mx-2 mt-1 mb-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2"
-                >
-                  <p>
-                    Lesson {before.lesson.order} is recommended first — open anyway?
+
+              {open && (
+                <div id={`lesson-panel-${item.id}`} className="pl-11 pr-1 pb-4 space-y-3">
+                  <p className="text-base text-slate-700 leading-relaxed">
+                    <GlossaryText text={item.subtitle} />
                   </p>
+                  <p className="text-sm text-slate-500">
+                    {difficultyLabel(item.difficulty)}, {item.countLabel}.
+                    {status.best !== null && ` Your best score is ${status.best}.`}
+                    {item.mode === 'graduation' &&
+                      ` Passed on ${graduation.daysPassed} of ${graduation.daysNeeded} days.`}
+                  </p>
+                  {locked && before && (
+                    <p className="text-sm text-slate-700">
+                      Lesson {before.lesson.order}, {before.lesson.title}, is recommended first.
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        setLockedPrompt(null);
-                        onOpenLesson(item);
-                      }}
-                      className="px-3 py-1.5 font-semibold rounded-full bg-slate-900 text-white hover:bg-slate-800"
+                      onClick={() => onStartLesson(item)}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 text-base font-semibold rounded-full bg-blue-700 text-white hover:bg-blue-800"
                     >
-                      Open anyway
+                      <Play className="w-4 h-4" aria-hidden="true" />
+                      {locked ? 'Start anyway' : 'Start'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLockedPrompt(null);
-                        onOpenLesson(before.lesson);
-                      }}
-                      className="px-3 py-1.5 font-semibold rounded-full border border-slate-300 bg-white hover:bg-slate-50"
-                    >
-                      Go to lesson {before.lesson.order}
-                    </button>
+                    {locked && before && (
+                      <button
+                        type="button"
+                        onClick={() => onStartLesson(before.lesson)}
+                        className="px-5 py-2.5 text-base font-semibold rounded-full border border-slate-300 text-slate-800 hover:bg-slate-50"
+                      >
+                        Start lesson {before.lesson.order}
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
