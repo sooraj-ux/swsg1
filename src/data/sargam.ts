@@ -193,7 +193,7 @@ export const TOLERANCE_PRESETS: TolerancePreset[] = [
     id: 'relaxed',
     label: 'Easy',
     cents: 40,
-    description: 'Lines far apart. Best when you are just starting.',
+    description: 'A wide glow around the note. Best when you are just starting.',
   },
   {
     id: 'standard',
@@ -205,7 +205,7 @@ export const TOLERANCE_PRESETS: TolerancePreset[] = [
     id: 'strict',
     label: 'Hard',
     cents: 15,
-    description: 'Lines close together, for very precise singing.',
+    description: 'A narrow glow, for very precise singing.',
   },
 ];
 

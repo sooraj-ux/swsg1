@@ -1313,6 +1313,10 @@ export default function App() {
             onPlaySwaraTone={handlePlaySwaraTone}
             onOpenWalkthrough={() => setWelcomeStep(0)}
             onOpenFindSa={() => setWelcomeStep(1)}
+            onChangeShruti={setShruti}
+            tuning={tuning}
+            onChangeTuning={setTuning}
+            liveReading={liveReading}
           />
         )}
 

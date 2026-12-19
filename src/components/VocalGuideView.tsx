@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { Play, Volume2 } from 'lucide-react';
-import { ShrutiOption, SwaraNote } from '../types/music';
+import { ChevronDown } from 'lucide-react';
+import { PitchReading, ShrutiOption, SwaraNote, TuningSystem } from '../types/music';
+import { SargamChartView } from './SargamChartView';
 import { GlossaryText } from './Glossary';
 import { SwaraGlyph } from './SwaraGlyph';
 
@@ -13,6 +15,11 @@ interface VocalGuideViewProps {
   onOpenWalkthrough: () => void;
   /** Opens the hum-to-find-Sa helper. */
   onOpenFindSa: () => void;
+  /** For the frequency table under "For the curious". */
+  onChangeShruti: (s: ShrutiOption) => void;
+  tuning: TuningSystem;
+  onChangeTuning: (t: TuningSystem) => void;
+  liveReading: PitchReading;
 }
 
 const BASICS = [
@@ -98,6 +105,10 @@ export function VocalGuideView({
   onPlaySwaraTone,
   onOpenWalkthrough,
   onOpenFindSa,
+  onChangeShruti,
+  tuning,
+  onChangeTuning,
+  liveReading,
 }: VocalGuideViewProps) {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const timersRef = useRef<number[]>([]);
@@ -257,6 +268,27 @@ export function VocalGuideView({
           ))}
         </ul>
       </section>
+
+      {/* The numbers behind the notes, for those who want them */}
+      <details className="group max-w-4xl">
+        <summary className="cursor-pointer list-none inline-flex items-center gap-2 font-display text-2xl font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 rounded">
+          For the curious: the exact pitch of each note
+          <ChevronDown className="w-5 h-5 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <p className="text-base text-slate-600 mt-2 mb-4">
+          Each swara&apos;s frequency, its Western note name and the gap from Sa. You don&apos;t need
+          any of this to sing.
+        </p>
+        <SargamChartView
+          scale={scale}
+          shruti={currentShruti}
+          onChangeShruti={onChangeShruti}
+          tuning={tuning}
+          onChangeTuning={onChangeTuning}
+          onPlaySwaraTone={onPlaySwaraTone}
+          liveReading={liveReading}
+        />
+      </details>
     </div>
   );
 }

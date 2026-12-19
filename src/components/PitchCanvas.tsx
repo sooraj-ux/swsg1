@@ -90,8 +90,9 @@ export function PitchCanvas({
     phase,
     viewMode,
     compact,
+    hasHeader: !!header,
   });
-  propsRef.current = { scale, targetSwara, toleranceCents, phase, viewMode, compact };
+  propsRef.current = { scale, targetSwara, toleranceCents, phase, viewMode, compact, hasHeader: !!header };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -109,6 +110,7 @@ export function PitchCanvas({
         phase: curPhase,
         viewMode: curViewMode,
         compact: curCompact,
+        hasHeader,
       } = propsRef.current;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -143,14 +145,21 @@ export function PitchCanvas({
       const liveSemi = liveSemitoneRef.current;
 
       // Compute desired Y-axis span & auto-expand if singer's pitch is below Sa or above Ṡa
-      let baseMin =
-        curViewMode === 'focused' && curTarget
-          ? curTarget.semitonesFromSa - 3.3
-          : -1.6;
-      let baseMax =
-        curViewMode === 'focused' && curTarget
-          ? curTarget.semitonesFromSa + 3.3
-          : 13.6;
+      // Close-up: frame the target between its neighbouring strings, so the
+      // note and your voice fill the picture instead of empty space.
+      let baseMin = -1.6;
+      let baseMax = 13.6;
+      if (curViewMode === 'focused' && curTarget) {
+        const t = curTarget.semitonesFromSa;
+        const positions = [
+          ...curScale.map((sw) => sw.semitonesFromSa),
+          ...EXTRA_OCTAVE_MARKERS.map((m) => m.semitones),
+        ];
+        const below = Math.max(...positions.filter((p) => p < t - 0.01), t - 2);
+        const above = Math.min(...positions.filter((p) => p > t + 0.01), t + 2);
+        baseMin = below - 0.45;
+        baseMax = above + 0.45;
+      }
 
       // Inspect live voice + last 2.2s of curve so the curve NEVER disappears off-screen
       let observedMin = Infinity;
@@ -431,7 +440,7 @@ export function PitchCanvas({
           ctx.fillStyle = '#F6F0E2';
           ctx.fill();
         }
-      } else if (!drewAnyCurve && curPhase !== 'listening') {
+      } else if (!drewAnyCurve && curPhase !== 'listening' && !hasHeader) {
         // Hint before any singing, inside the plot and wrapped to fit phones
         const areaLeft = plotLeft + 8;
         const areaRight = cssW - 8;

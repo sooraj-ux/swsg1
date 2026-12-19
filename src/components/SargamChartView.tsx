@@ -27,17 +27,8 @@ export function SargamChartView({
   liveReading,
 }: SargamChartViewProps) {
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-slate-100">
-        <div className="space-y-1">
-          <h1 className="font-display text-2xl font-semibold text-slate-900">
-            Swara Frequency & Interval Reference
-          </h1>
-          <p className="text-sm text-slate-600 max-w-2xl">
-            Every swara of raga Mayamalavagowla, measured from your chosen Sa. Tap Hear Tone on any row to hear its exact pitch.
-          </p>
-        </div>
-
+    <div className="space-y-5">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex max-w-full overflow-x-auto items-center gap-1 p-1 bg-slate-100 rounded-lg">
             {SHRUTI_OPTIONS.map((opt) => (
@@ -45,7 +36,7 @@ export function SargamChartView({
                 key={opt.id}
                 type="button"
                 onClick={() => onChangeShruti(opt)}
-                className={`px-2.5 py-1 text-xs font-mono font-medium rounded-md transition-colors ${
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
                   opt.id === shruti.id
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -107,7 +98,7 @@ export function SargamChartView({
                 <tr
                   key={swara.id}
                   className={`transition-colors ${
-                    isSungNow ? 'bg-emerald-50/70' : 'hover:bg-slate-50/70'
+                    isSungNow ? 'bg-saffron-300/15' : 'hover:bg-slate-50/70'
                   }`}
                 >
                   <td className="py-3.5 pr-4 whitespace-nowrap">
@@ -116,20 +107,20 @@ export function SargamChartView({
                     </span>
                     <span className="ml-2 text-slate-400">{swara.swarasthana}</span>
                     {isSungNow && (
-                      <span className="ml-2.5 text-xs font-medium text-emerald-700">
+                      <span className="ml-2.5 text-xs font-medium text-brass-400">
                         Singing now
                       </span>
                     )}
                   </td>
                   <td className="py-3.5 px-4 text-slate-700">{swara.fullName}</td>
-                  <td className="py-3.5 px-4 font-mono tabular-nums text-slate-700">
+                  <td className="py-3.5 px-4 tabular-nums text-slate-700">
                     {swara.westernName}
                   </td>
                   <td className="py-3.5 px-4 text-slate-600">{swara.westernInterval}</td>
-                  <td className="py-3.5 px-4 font-mono tabular-nums text-slate-600">
+                  <td className="py-3.5 px-4 tabular-nums text-slate-600">
                     {swara.ratioLabel}
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums font-medium text-slate-900">
+                  <td className="py-3.5 px-4 text-right tabular-nums font-medium text-slate-900">
                     {swara.frequency.toFixed(2)} Hz
                   </td>
                   <td className="py-3.5 pl-4 text-right">

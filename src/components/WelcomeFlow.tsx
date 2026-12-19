@@ -219,26 +219,26 @@ export function WelcomeFlow({
               )}
 
               {found && (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
-                  <p className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+                <div className="p-4 rounded-xl bg-saffron-300/20 border border-saffron-400/60 space-y-2">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                     <Check className="w-4 h-4" aria-hidden="true" />
                     Your Sa is set: {found.vocalRangeHint.toLowerCase()}
                   </p>
-                  <p className="text-xs text-emerald-900/80">
+                  <p className="text-xs text-slate-700">
                     That&apos;s the note you just heard. You can change it any time in Settings.
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => onPlayTone(found.frequency)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-white border border-emerald-200 hover:bg-emerald-100"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-white border border-saffron-400/60 hover:bg-slate-50"
                     >
                       <Volume2 className="w-3.5 h-3.5" aria-hidden="true" /> Hear it again
                     </button>
                     <button
                       type="button"
                       onClick={resetFind}
-                      className="px-3 py-1.5 text-xs font-medium rounded-full bg-white border border-emerald-200 hover:bg-emerald-100"
+                      className="px-3 py-1.5 text-xs font-medium rounded-full bg-white border border-saffron-400/60 hover:bg-slate-50"
                     >
                       Try again
                     </button>
