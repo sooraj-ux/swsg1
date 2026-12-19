@@ -57,7 +57,7 @@ function Switch({ on, onClick, label }: { on: boolean; onClick: () => void; labe
       aria-label={label}
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors whitespace-nowrap shrink-0 ${
         on
-          ? 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800'
+          ? 'bg-saffron-400 text-slate-950 border-saffron-400 hover:bg-saffron-300'
           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
       }`}
     >
@@ -164,7 +164,7 @@ export function QuickSettingsPanel(props: QuickSettingsProps) {
               Find my Sa
             </button>
             {hum.found && (
-              <span className="text-xs text-emerald-800" role="status">
+              <span className="text-xs text-slate-900" role="status">
                 Set to {hum.found.label} from your hum.
               </span>
             )}

@@ -353,8 +353,9 @@ export function GuidedPracticeView({
   const passedThisTime =
     avgSessionScore !== null && avgSessionScore >= exercise.unlockThreshold;
 
+  // Icon with a short word under it on phones, side by side on wider screens
   const secondaryBtn =
-    'inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap';
+    'inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-w-14 px-2.5 sm:px-3 py-1.5 sm:py-2.5 text-xs font-medium rounded-2xl sm:rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400';
 
   const targetHeader = (
     <>
@@ -517,7 +518,9 @@ export function GuidedPracticeView({
           type="button"
           onClick={onStartOrPause}
           className={`inline-flex items-center justify-center gap-2 px-4 py-3.5 text-base font-semibold rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 focus-visible:ring-offset-2 ${
-            isRunning ? 'bg-slate-900 text-white hover:bg-slate-800' : 'bg-blue-700 text-white hover:bg-blue-800'
+            isRunning
+              ? 'border border-slate-300 bg-transparent text-slate-800 hover:bg-slate-50'
+              : 'bg-blue-700 text-white hover:bg-blue-800'
           }`}
         >
           {isRunning ? (
@@ -533,15 +536,15 @@ export function GuidedPracticeView({
         </button>
         <button type="button" onClick={onReplayReference} className={secondaryBtn} title="Hear the note again">
           <Volume2 className="w-4 h-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Hear note</span>
+          <span>Hear<span className="hidden sm:inline"> note</span></span>
         </button>
         <button type="button" onClick={onSkipStep} className={secondaryBtn} title="Skip to the next note">
           <SkipForward className="w-4 h-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Skip</span>
+          <span>Skip</span>
         </button>
         <button type="button" onClick={onResetExercise} className={secondaryBtn} title="Start again from the first note">
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Restart</span>
+          <span>Restart</span>
         </button>
       </div>
     </>
@@ -588,15 +591,13 @@ export function GuidedPracticeView({
     </>
   );
 
-  // The notes in this lesson as a thin strip; tap one to practise just that note
-  const noteChips = (
-    <nav aria-label="Notes in this lesson" className="flex flex-wrap gap-1.5">
-      {exercise.steps.map((swaraId, idx) => {
-        const note = getSwaraById(scale, swaraId);
-        const done = completedStats.some((s) => s.stepIndex === idx);
-        const isCurrent = idx === stepIndex && phase !== 'exercise_complete';
-        return (
-          <button
+  const renderStep = (idx: number) => {
+    const swaraId = exercise.steps[idx];
+    const note = getSwaraById(scale, swaraId);
+    const done = completedStats.some((s) => s.stepIndex === idx);
+    const isCurrent = idx === stepIndex && phase !== 'exercise_complete';
+    return (
+      <button
             key={`${swaraId}-${idx}`}
             type="button"
             onClick={() => onSelectStep(idx)}
@@ -612,6 +613,25 @@ export function GuidedPracticeView({
           >
             {note.label}
           </button>
+    );
+  };
+
+  // The notes in this lesson as a thin strip; tap one to practise just that note
+  const noteChips = (
+    <nav aria-label="Notes in this lesson" className={`flex flex-wrap ${isPairs ? 'gap-x-3 gap-y-1.5' : 'gap-1.5'}`}>
+      {exercise.steps.map((_swaraId, idx) => {
+        // Connected pairs: show Sa–Ri, Ri–Ga… as pairs, not a list with repeats
+        if (isPairs && idx % 2 === 1) return null;
+        return (
+          isPairs && idx + 1 < exercise.steps.length ? (
+            <span key={`pair-${idx}`} className="inline-flex items-center rounded-full bg-slate-100/60">
+              {renderStep(idx)}
+              <span aria-hidden="true" className="text-slate-400">–</span>
+              {renderStep(idx + 1)}
+            </span>
+          ) : (
+            renderStep(idx)
+          )
         );
       })}
     </nav>
@@ -886,7 +906,7 @@ export function GuidedPracticeView({
                         className="w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-xl hover:bg-slate-50"
                       >
                         {mode === 'focused' ? 'Close-up' : 'All notes'}
-                        {viewMode === mode && <Check className="w-4 h-4 text-emerald-700" aria-hidden="true" />}
+                        {viewMode === mode && <Check className="w-4 h-4 text-brass-400" aria-hidden="true" />}
                       </button>
                     ))}
                     <div className="my-1 border-t border-slate-100" />
@@ -901,7 +921,7 @@ export function GuidedPracticeView({
                       className="w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-xl hover:bg-slate-50"
                     >
                       No mic? Demo voice
-                      {virtualMode && <Check className="w-4 h-4 text-emerald-700" aria-hidden="true" />}
+                      {virtualMode && <Check className="w-4 h-4 text-brass-400" aria-hidden="true" />}
                     </button>
                   </div>
                 </>
@@ -914,13 +934,6 @@ export function GuidedPracticeView({
           {finished ? (
             <>
               {resultsCard}
-              <button
-                type="button"
-                onClick={onExitPlayer}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-full border border-slate-300 bg-white text-slate-800"
-              >
-                <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to lessons
-              </button>
             </>
           ) : (
             <>

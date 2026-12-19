@@ -83,9 +83,7 @@ export function LessonList({
                 onClick={() => setExpandedId(open ? null : item.id)}
                 aria-expanded={open}
                 aria-controls={`lesson-panel-${item.id}`}
-                className={`w-full flex items-center gap-3 text-left py-3 px-1 rounded-lg transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 ${
-                  locked && !open ? 'opacity-55' : ''
-                }`}
+                className="w-full flex items-center gap-3 text-left py-3 px-1 rounded-lg transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400"
               >
                 <span
                   className={`grid place-items-center w-7 h-7 shrink-0 rounded-full text-sm font-semibold ${
@@ -98,7 +96,10 @@ export function LessonList({
                 >
                   {status.complete ? <Check className="w-4 h-4" aria-label="Done" /> : item.order}
                 </span>
-                <span className="flex-1 min-w-0 text-base font-semibold text-slate-900">{item.title}</span>
+                <span className={`flex-1 min-w-0 text-base font-semibold ${locked ? 'text-slate-500' : 'text-slate-900'}`}>
+                  {item.title}
+                  {locked && <span className="sr-only"> (recommended later)</span>}
+                </span>
                 {status.best !== null && (
                   <span className="text-sm tabular-nums text-slate-500" aria-label={`Best score ${status.best}`}>
                     {status.best}

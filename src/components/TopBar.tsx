@@ -15,7 +15,7 @@ interface TopBarProps {
 const NAV_ITEMS: Array<{ id: AppView; label: string; shortLabel?: string }> = [
   { id: 'practice', label: 'Lessons' },
   { id: 'lab', label: 'Free Sing' },
-  { id: 'progress', label: 'My Progress', shortLabel: 'Progress' },
+  { id: 'progress', label: 'Progress' },
   { id: 'guide', label: 'Learn' },
 ];
 
@@ -97,31 +97,31 @@ export function TopBar({
             <HelpCircle className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
             <span className="sr-only sm:not-sr-only">How it works</span>
           </button>
+          {/* The mic, kept quiet: lessons and Free Sing ask for it when you start */}
           <button
             type="button"
             onClick={onToggleMic}
             disabled={micLoading}
-            className={`inline-flex items-center gap-1.5 sm:gap-2 pl-3 pr-3.5 sm:pl-3.5 sm:pr-4 py-2 text-sm font-semibold rounded-full transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:opacity-60 ${
-              micActive
-                ? 'bg-blue-600 text-slate-50 hover:bg-blue-500'
-                : 'bg-saffron-400 text-slate-950 hover:bg-saffron-300'
+            aria-pressed={micActive}
+            aria-label={micActive ? 'Microphone on. Turn it off' : 'Microphone off. Turn it on'}
+            title={micActive ? 'Microphone on' : 'Microphone off'}
+            className={`inline-flex items-center gap-2 p-2 sm:px-3 sm:py-2 text-sm font-medium rounded-full transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-400 disabled:opacity-60 ${
+              micActive ? 'text-saffron-300 hover:bg-slate-50/10' : 'text-slate-300 hover:text-slate-50 hover:bg-slate-50/10'
             }`}
           >
-            {micActive ? (
-              <>
-                <span className="relative hidden sm:flex w-2 h-2" aria-hidden="true">
-                  <span className="absolute inline-flex w-full h-full rounded-full bg-slate-50 opacity-75 animate-ping" />
-                  <span className="relative inline-flex w-2 h-2 rounded-full bg-slate-50" />
-                </span>
-                <MicOff className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Stop<span className="hidden sm:inline"> Mic</span></span>
-              </>
-            ) : (
-              <>
-                <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{micLoading ? (<>Connecting<span className="hidden sm:inline">...</span></>) : (<><span className="hidden sm:inline">Turn on </span>Mic</>)}</span>
-              </>
-            )}
+            <span className="relative inline-flex">
+              {micActive ? (
+                <Mic className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
+              ) : (
+                <MicOff className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden="true" />
+              )}
+              {micActive && (
+                <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-saffron-400" />
+              )}
+            </span>
+            <span className="hidden sm:inline">
+              {micLoading ? 'Connecting…' : micActive ? 'Listening' : 'Mic off'}
+            </span>
           </button>
         </div>
       </div>
